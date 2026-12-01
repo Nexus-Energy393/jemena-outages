@@ -53,6 +53,10 @@
   .top-buttons a.alert:hover { background:#8b0000; }
   .top-buttons select { border:none; background:transparent; font-size:13px; font-weight:500; color:#0b57d0; cursor:pointer; }
   .top-buttons label { color:#333; }
+  #focus-note { display:none; flex-basis:100%; }
+  #focus-note.show { display:block; }
+  #focus-note > div { display:inline-flex; align-items:center; gap:10px; background:#fff8e1; border:1px solid #f9a825; color:#5d4037; padding:8px 12px; border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,.15); font-size:13px; max-width:100%; }
+  #focus-note button { border:none; background:transparent; font-size:18px; line-height:1; color:#5d4037; cursor:pointer; padding:0 2px; }
 </style>
 </head>
 <body>
@@ -91,6 +95,7 @@
     <a id="affected-link" class="alert" href="affected.html">Affected clients</a>
     <a href="affected.csv" download>CSV</a>
   </div>
+  <div id="focus-note" role="status"><div><span id="focus-note-text"></span><button type="button" id="focus-note-close" aria-label="Dismiss">&times;</button></div></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -362,7 +367,7 @@ function redrawClientLayers() {
     const m = L.marker([c.lat, c.lng], { icon: clientIcon(state), title: c.name })
                 .bindPopup(buildClientPopup(c, a), { maxHeight: 380 })
                 .addTo(layer);
-    if (c.client_id) markersByClientId.set(c.client_id, { marker: m, layer });
+    if (c.client_id) markersByClientId.set(c.client_id, { marker: m, layer, client: c, affected: a });
   }
   document.getElementById('affected-link').textContent = visibleAffected
     ? `${visibleAffected} affected clients`
@@ -378,22 +383,6 @@ redrawClientLayers();
 redrawAusnetLayer();
 affectedLayer.addTo(map);  // affected on by default
 
-// Honour ?focus=<client-id> in URL - centre map on that pin and open popup
-function focusClientFromUrl() {
-  const params = new URLSearchParams(location.search);
-  const focusId = params.get('focus');
-  if (!focusId) return;
-  const entry = markersByClientId.get(focusId);
-  if (!entry) {
-    console.warn('Could not find client', focusId, '- it may not be affected today');
-    return;
-  }
-  // Make sure the layer is on the map so the marker is visible
-  if (!map.hasLayer(entry.layer)) entry.layer.addTo(map);
-  map.setView(entry.marker.getLatLng(), 16, { animate: true });
-  setTimeout(() => entry.marker.openPopup(), 400);
-}
-focusClientFromUrl();
 
 // Update on threshold change; also pass through to affected.html via querystring
 document.getElementById('min-hours-select').addEventListener('change', e => {
@@ -421,8 +410,46 @@ if (!allBoundsPoints.length) {
   for (const ao of (DATA.ausnet || [])) if (ao.centroid) allBoundsPoints.push(ao.centroid);
 }
 if (allBoundsPoints.length) {
-  map.fitBounds(L.latLngBounds(allBoundsPoints).pad(0.1));
+  // animate:false so a pending zoom animation cannot undo the ?focus zoom below.
+  map.fitBounds(L.latLngBounds(allBoundsPoints).pad(0.1), { animate: false });
 }
+
+// Honour ?focus=<client-id> in URL - centre map on that pin and open popup.
+// A focused site that is NOT currently affected (the network's own data ruled
+// it out, the lead was dismissed, or its outage sits outside the filters) gets
+// its own single pin. It must never switch on the whole "All clients" layer:
+// that put every monitored site on the map from one stale lead link.
+const focusLayer = L.layerGroup().addTo(map);
+function showFocusNote(text) {
+  document.getElementById('focus-note-text').textContent = text;
+  document.getElementById('focus-note').classList.add('show');
+}
+document.getElementById('focus-note-close').addEventListener('click', () => {
+  document.getElementById('focus-note').classList.remove('show');
+});
+function focusClientFromUrl() {
+  const params = new URLSearchParams(location.search);
+  const focusId = params.get('focus');
+  if (!focusId) return;
+  const entry = markersByClientId.get(focusId);
+  if (!entry) {
+    showFocusNote('That site is not in a planned outage in the current data, so it is not shown.');
+    return;
+  }
+  let marker = entry.marker;
+  if (entry.layer !== affectedLayer) {
+    marker = L.marker(entry.marker.getLatLng(), { icon: clientIcon('unaffected'), title: entry.client.name })
+      .bindPopup(buildClientPopup(entry.client, entry.affected), { maxHeight: 380 })
+      .addTo(focusLayer);
+    showFocusNote(entry.affected
+      ? entry.client.name + ' has a planned outage outside the current duration or date filter. Shown as a grey pin.'
+      : entry.client.name + ' is not in a planned outage right now. Shown as a grey pin for reference.');
+  }
+  map.setView(marker.getLatLng(), 16, { animate: false });
+  setTimeout(() => marker.openPopup(), 400);
+}
+// Runs after the initial fitBounds above, which used to override the focus zoom.
+focusClientFromUrl();
 
 L.control.layers(null, {
   'Outage zones — our clients affected': ausnetLayer,
@@ -438,7 +465,8 @@ legend.onAdd = () => {
   const div = L.DomUtil.create('div', 'info-box');
   const unmapped = DATA.suburbs.reduce((a, s) => a + s.streets.filter(st => !MATCHED.has(s.name.toLowerCase() + '||' + norm(st))).length, 0);
   const zoneSwatch = (c) => `<span style="display:inline-block;width:18px;height:14px;background:${c.fill};border:2px solid ${c.stroke};vertical-align:middle"></span>`;
-  div.innerHTML = `<h4>Legend</h4>
+  // Collapsed on phones so it does not cover the map and popups; tap to open.
+  div.innerHTML = `<details ${window.innerWidth >= 700 ? 'open' : ''}><summary style="font-size:14px;font-weight:600;cursor:pointer;margin-bottom:2px">Legend</summary>
     <div style="font-size:11px;color:#888;margin-bottom:3px">Outage zones (real de-energised area)</div>
     <div class="legend-item">${zoneSwatch(NETWORK_STYLE['Jemena'])} Jemena</div>
     <div class="legend-item">${zoneSwatch(NETWORK_STYLE['CitiPower'])} CitiPower</div>
@@ -449,9 +477,10 @@ legend.onAdd = () => {
     <div class="legend-item"><span style="display:inline-block;width:18px;height:0;border-top:4px solid #ef9a9a;vertical-align:middle"></span> Jemena street shading (context)</div>
     <div class="legend-item"><span style="display:inline-block;width:12px;height:12px;background:#b71c1c;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)"></span>Client — definitely affected</div>
     <div class="legend-item"><span style="display:inline-block;width:12px;height:12px;background:#fb8c00;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)"></span>Client — possibly affected (within ${DATA.meta.bufferMetres}m)</div>
-    <div class="legend-item"><span style="display:inline-block;width:8px;height:8px;background:#546e7a;transform:rotate(45deg);border:2px solid #fff"></span>Other client (toggle on)</div>
+    <div class="legend-item"><span style="display:inline-block;width:8px;height:8px;background:#546e7a;transform:rotate(45deg);border:2px solid #fff"></span>Other monitored site (off by default, layers menu)</div>
     <div style="font-size:11px;color:#666;margin-top:6px">${esc((DATA.ausnet||[]).filter(o=>o.has_clients!==false&&(o.affected_clients||[]).length>0).length)} zones affecting clients · ${esc((DATA.ausnet||[]).filter(o=>!(o.has_clients!==false&&(o.affected_clients||[]).length>0)).length)} prospect zones</div>
-    <div style="font-size:11px;color:#666;margin-top:2px">${esc(DATA.meta.totalClients)} clients tracked · ${esc(DATA.meta.definiteCount)} definite · ${esc(DATA.meta.possibleCount)} possible</div>`;
+    <div style="font-size:11px;color:#666;margin-top:2px">${esc(DATA.meta.totalClients)} clients tracked · ${esc(DATA.meta.definiteCount)} definite · ${esc(DATA.meta.possibleCount)} possible</div></details>`;
+  L.DomEvent.disableClickPropagation(div);
   return div;
 };
 legend.addTo(map);
