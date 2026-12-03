@@ -37,6 +37,10 @@
   .chip.possible { background:#fb8c00; color:#fff; }
   .chip.cat { background:#e3f2fd; color:#0d47a1; }
   .leaflet-container a { color:#0b57d0; }
+  .pin-note { font-size:11px; color:#777; margin-top:2px; }
+  .pin-warn { font-size:12px; line-height:1.4; color:#5d4037; background:#fff8e1; border:1px solid #f9a825; border-radius:5px; padding:6px 8px; margin:6px 0 2px; }
+  .pin-warn strong { display:block; margin-bottom:1px; }
+  .chip.approx { background:#fff; color:#b26a00; border:1px dashed #fb8c00; }
   .popup-actions { display:flex; gap:6px; margin-top:10px; padding-top:8px; border-top:1px solid #eee; }
   .popup-actions a { flex:1; text-align:center; padding:6px 8px; border-radius:4px; font-size:12px; font-weight:500; text-decoration:none; }
   .popup-actions a.btn-primary { background:#1a7f4b; color:#fff; }
@@ -113,6 +117,15 @@ L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r
 }).addTo(map);
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// An opened popup is panned clear of the floating header. On a phone the
+// header wraps to three rows of buttons and used to sit on top of the popup.
+function popupOptions() {
+  const bar = document.getElementById('header-bar'), box = document.getElementById('map');
+  const top = (bar && box) ? Math.ceil(bar.getBoundingClientRect().bottom - box.getBoundingClientRect().top) + 8 : 60;
+  const room = (box ? box.clientHeight : window.innerHeight) - top;
+  return { maxHeight: Math.max(160, Math.min(380, room - 110)), autoPanPaddingTopLeft: [12, top], autoPanPaddingBottomRight: [12, 28] };
+}
 function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
 
 function buildSuburbPopup(s) {
@@ -143,11 +156,30 @@ function buildStreetPopup(suburbName, streetName, outages) {
     <div style="font-size:12px;color:#666;margin-bottom:4px">${esc(suburbName)}</div>${items}</div>`;
 }
 
+// How the pin was placed. A pin that is not on the building says so loudly:
+// it is the difference between "this shop loses power" and "somewhere in this
+// suburb does".
+function pinNoteHtml(client) {
+  const crmBase = ((DATA.meta && DATA.meta.crmBaseUrl) || 'https://crm.nexusenergy.au').replace(/\/$/, '');
+  // Links to the organisations list (the documented way in); the record is found by name there.
+  const fix = client.crm_org_id
+    ? ` Fix the address on this record in <a href="${crmBase}/organisations" target="_blank" rel="noopener">Nexy organisations</a> and the pin follows on the next update.`
+    : '';
+  if (client.pin === 'suburb') {
+    return `<div class="pin-warn"><strong>Pin is approximate</strong>This address could not be found, so the pin is the centre of ${esc(client.suburb || 'the suburb')}, not the building. Check the address before acting on an outage here.${fix}</div>`;
+  }
+  if (client.pin === 'street') {
+    return `<div class="pin-warn"><strong>Pin is on the right street, not the building</strong>${esc(client.pin_note || 'The house number could not be found.')}${fix}</div>`;
+  }
+  return client.pin_note ? `<div class="pin-note">Pin: ${esc(client.pin_note)}</div>` : '';
+}
+
 function buildClientPopup(client, affected) {
   let header = `<h3>${esc(client.name)}</h3>`;
   if (client.category) header += `<div><span class="chip cat">${esc(client.category)}</span></div>`;
   let body = '';
   if (client.address) body += `<div style="font-size:12px;color:#666">${esc(client.address)}, ${esc(client.suburb||'')} ${esc(client.postcode||'')}</div>`;
+  body += pinNoteHtml(client);
   if (client.contact_name || client.contact_phone || client.contact_email) {
     body += '<h4>Contact</h4>';
     if (client.contact_name) body += `<div>${esc(client.contact_name)}</div>`;
@@ -168,9 +200,12 @@ function buildClientPopup(client, affected) {
     }
     if (affected.possible.length) {
       body += `<h4><span class="chip possible">Possibly affected</span> <span style="font-weight:normal;color:#666">(within ${DATA.meta.bufferMetres}m)</span></h4>`;
-      body += affected.possible.map(o =>
-        `<div class="outage">${esc(o.start)} – ${esc(o.end)} (${(o.duration_hours||0).toFixed(1)}h) · ${esc(o.street)} ${esc(o.suburb)} <span style="color:#999">(${o._distance_m||'?'}m)</span></div>`
-      ).join('');
+      body += affected.possible.map(o => {
+        const how = o._approx === 'suburb' ? 'suburb centre is in the zone'
+                  : o._approx === 'street' ? 'its street runs through the zone'
+                  : (o._distance_m != null ? o._distance_m : '?') + 'm';
+        return `<div class="outage">${esc(o.start)} – ${esc(o.end)} (${(o.duration_hours||0).toFixed(1)}h) · ${esc(o.street)} ${esc(o.suburb)} <span style="color:#999">(${how})</span></div>`;
+      }).join('');
     }
     // Action buttons
     const cid = client.client_id || '';
@@ -190,11 +225,16 @@ function buildClientPopup(client, affected) {
 const suburbIcon = L.divIcon({ className:'', html:'<div style="width:14px;height:14px;border-radius:50%;background:#1565c0;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)"></div>', iconSize:[14,14], iconAnchor:[7,7] });
 const suburbIconCancelled = L.divIcon({ className:'', html:'<div style="width:14px;height:14px;border-radius:50%;background:#f9a825;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)"></div>', iconSize:[14,14], iconAnchor:[7,7] });
 
-function clientIcon(state) {
+function clientIcon(state, approx) {
   // state: 'definite' | 'possible' | 'unaffected'
+  // approx: the pin is not on the building (street or suburb level): drawn hollow.
   const colors = { definite: '#b71c1c', possible: '#fb8c00', unaffected: '#546e7a' };
   const size = state === 'unaffected' ? 8 : 12;
-  return L.divIcon({ className:'', html:`<div style="width:${size}px;height:${size}px;background:${colors[state]};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4); transform: rotate(45deg);"></div>`, iconSize:[size+4,size+4], iconAnchor:[(size+4)/2,(size+4)/2] });
+  const style = approx
+    ? `background:#fff;border:3px solid ${colors[state]};box-shadow:0 0 0 1px rgba(0,0,0,.25);`
+    : `background:${colors[state]};border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);`;
+  const box = size + (approx ? 6 : 4);
+  return L.divIcon({ className:'', html:`<div style="width:${size}px;height:${size}px;${style} transform: rotate(45deg);"></div>`, iconSize:[box,box], iconAnchor:[box/2,box/2] });
 }
 
 // Jemena street shading — kept as a faint underlay for street-level context
@@ -247,7 +287,9 @@ function buildAusnetPopup(ao) {
       // "confirmed" = the network's own street search lists this site's street.
       const chip = c.match === 'definite'
         ? `<span class="chip definite">${c.verified === 'street' ? 'confirmed' : 'in zone'}</span>`
-        : `<span class="chip possible">${c.verified === 'street-not-listed' ? 'street not listed' : c.verified === 'street-shared' ? 'same street' : c.distance_m + 'm'}</span>`;
+        : (c.approx
+            ? `<span class="chip approx">${c.approx === 'suburb' ? 'pin approximate' : 'on a street in zone'}</span>`
+            : `<span class="chip possible">${c.verified === 'street-not-listed' ? 'street not listed' : c.verified === 'street-shared' ? 'same street' : c.distance_m + 'm'}</span>`);
       const link = c.client_id
         ? `<a href="?focus=${esc(c.client_id)}" style="color:#0b57d0">${esc(c.name)}</a>`
         : esc(c.name);
@@ -281,7 +323,7 @@ function redrawAusnetLayer() {
     } : {
       color: st.stroke, weight: 1, opacity: 0.55,
       fillColor: st.fill, fillOpacity: 0.08, dashArray: '4 3',
-    }).bindPopup(buildAusnetPopup(ao), { maxHeight: 380 })
+    }).bindPopup(buildAusnetPopup(ao), popupOptions())
       .addTo(hasClients ? ausnetLayer : prospectLayer);
   }
 }
@@ -292,7 +334,7 @@ prospectLayer.addTo(map);
 const suburbLayer = L.layerGroup();
 DATA.suburbs.forEach(s => {
   L.marker([s.lat, s.lng], { icon: s.cancelled>0 ? suburbIconCancelled : suburbIcon, title: s.name })
-   .bindPopup(buildSuburbPopup(s), { maxHeight: 380 }).addTo(suburbLayer);
+   .bindPopup(buildSuburbPopup(s), popupOptions()).addTo(suburbLayer);
 });
 suburbLayer.addTo(map);
 
@@ -364,8 +406,8 @@ function redrawClientLayers() {
         if (state === 'definite') visibleDefinite++; else visiblePossible++;
       }
     }
-    const m = L.marker([c.lat, c.lng], { icon: clientIcon(state), title: c.name })
-                .bindPopup(buildClientPopup(c, a), { maxHeight: 380 })
+    const m = L.marker([c.lat, c.lng], { icon: clientIcon(state, !!c.pin), title: c.name + (c.pin ? ' (approximate pin)' : '') })
+                .bindPopup(buildClientPopup(c, a), popupOptions())
                 .addTo(layer);
     if (c.client_id) markersByClientId.set(c.client_id, { marker: m, layer, client: c, affected: a });
   }
@@ -438,8 +480,8 @@ function focusClientFromUrl() {
   }
   let marker = entry.marker;
   if (entry.layer !== affectedLayer) {
-    marker = L.marker(entry.marker.getLatLng(), { icon: clientIcon('unaffected'), title: entry.client.name })
-      .bindPopup(buildClientPopup(entry.client, entry.affected), { maxHeight: 380 })
+    marker = L.marker(entry.marker.getLatLng(), { icon: clientIcon('unaffected', !!entry.client.pin), title: entry.client.name })
+      .bindPopup(buildClientPopup(entry.client, entry.affected), popupOptions())
       .addTo(focusLayer);
     showFocusNote(entry.affected
       ? entry.client.name + ' has a planned outage outside the current duration or date filter. Shown as a grey pin.'
@@ -460,6 +502,16 @@ L.control.layers(null, {
   'All clients (incl. unaffected)': clientLayer,
 }, { collapsed: true }).addTo(map);
 
+// One line on how well the watched sites are pinned, with the list to fix.
+function pinSummaryHtml() {
+  const p = (DATA.meta && DATA.meta.pins) || {};
+  if (!p.watched) return '';
+  const loose = (p.street || 0) + (p.suburb || 0) + Math.max(0, (p.watched || 0) - (p.onMap || 0));
+  const pct = p.onMap ? Math.round(100 * (p.address || 0) / p.watched) : 0;
+  return `<div style="font-size:11px;color:#666;margin-top:2px">${esc(pct)}% of watched sites pinned on their address` +
+    (loose ? ` · <a href="address_check.csv" download title="Sites whose address could not be pinned on the building. Fix these in Nexy.">${esc(loose)} to fix (CSV)</a>` : '') + `</div>`;
+}
+
 const legend = L.control({ position:'bottomright' });
 legend.onAdd = () => {
   const div = L.DomUtil.create('div', 'info-box');
@@ -478,8 +530,10 @@ legend.onAdd = () => {
     <div class="legend-item"><span style="display:inline-block;width:12px;height:12px;background:#b71c1c;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)"></span>Client — definitely affected</div>
     <div class="legend-item"><span style="display:inline-block;width:12px;height:12px;background:#fb8c00;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4)"></span>Client — possibly affected (within ${DATA.meta.bufferMetres}m)</div>
     <div class="legend-item"><span style="display:inline-block;width:8px;height:8px;background:#546e7a;transform:rotate(45deg);border:2px solid #fff"></span>Other monitored site (off by default, layers menu)</div>
+    <div class="legend-item"><span style="display:inline-block;width:10px;height:10px;background:#fff;transform:rotate(45deg);border:3px solid #fb8c00"></span>Hollow marker: pin is approximate (address not found)</div>
     <div style="font-size:11px;color:#666;margin-top:6px">${esc((DATA.ausnet||[]).filter(o=>o.has_clients!==false&&(o.affected_clients||[]).length>0).length)} zones affecting clients · ${esc((DATA.ausnet||[]).filter(o=>!(o.has_clients!==false&&(o.affected_clients||[]).length>0)).length)} prospect zones</div>
-    <div style="font-size:11px;color:#666;margin-top:2px">${esc(DATA.meta.totalClients)} clients tracked · ${esc(DATA.meta.definiteCount)} definite · ${esc(DATA.meta.possibleCount)} possible</div></details>`;
+    <div style="font-size:11px;color:#666;margin-top:2px">${esc(DATA.meta.totalClients)} clients tracked · ${esc(DATA.meta.definiteCount)} definite · ${esc(DATA.meta.possibleCount)} possible</div>
+    ${pinSummaryHtml()}</details>`;
   L.DomEvent.disableClickPropagation(div);
   return div;
 };

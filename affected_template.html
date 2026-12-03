@@ -49,6 +49,7 @@
   .chip.cat { background:#e3f2fd; color:#0d47a1; }
   .chip.cancelled { background:#eee; color:#666; text-decoration:line-through; } .chip.confirmed { background:var(--red); color:#fff; } .match-cell { position:relative; } .match-btn { border:none; background:none; padding:0; cursor:pointer; font-family:inherit; } .match-menu { display:none; position:absolute; top:100%; left:0; margin-top:4px; background:#fff; border:1px solid var(--border); border-radius:4px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:60; min-width:120px; overflow:hidden; } .match-menu.show { display:block; } .match-menu button { display:block; width:100%; text-align:left; padding:7px 12px; border:none; background:none; font-size:12px; font-family:inherit; cursor:pointer; color:#222; } .match-menu button:hover { background:#f5f5f5; } .match-menu button.danger { color:#c5221f; } .match-menu button.danger:hover { background:#fce8e6; }
   .small { font-size:11px; color:#777; }
+  .pin-flag { display:inline-block; margin-top:3px; padding:1px 6px; border:1px dashed #fb8c00; border-radius:10px; font-size:11px; color:#b26a00; background:#fff8e1; }
   a { color:#0b57d0; }
   .empty { padding:60px 20px; text-align:center; color:#666; }
   .actions { white-space:nowrap; }
@@ -189,6 +190,19 @@ document.getElementById('meta').textContent =
   `${DATA.meta.totalClients} total clients tracked. Default minimum duration: ${DATA.meta.defaultMinHours||4}h.`;
 
 function esc(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// A pin that is not on the building is flagged on the row: the match is only
+// as good as the pin. The note says what the lookup did find.
+function pinFlag(c) {
+  if (!c.pin) return '';
+  const label = c.pin === 'suburb' ? 'Pin approximate: address not found' : 'Pin on street, not the building';
+  return `<div><span class="pin-flag" title="${esc(c.pin_note || '')}">${label}</span></div>`;
+}
+function approxNote(o) {
+  if (o._approx === 'suburb') return '<span class="small">suburb centre in zone</span>';
+  if (o._approx === 'street') return '<span class="small">street runs through zone</span>';
+  return '';
+}
 
 // Flatten: one row per (client, outage)
 const rows = [];
@@ -496,15 +510,15 @@ function sortAndFilter() {
             return `<div>${esc(st)} <span class="small">${esc(sub)}</span></div>`;
           }).join('');
         }
-        distCell = r._minDistance !== null
+        distCell = approxNote(o) || (r._minDistance !== null
           ? `${r._minDistance}m <span class="small">closest</span>`
-          : '<span class="small">on street</span>';
+          : '<span class="small">on street</span>');
       } else {
         const cancelledChip = o.status === 'Cancelled' ? '<span class="chip cancelled">cancelled</span>' : '';
         whenCell = `${esc(o.start)} – ${esc(o.end)} ${cancelledChip}`;
         durCell = `${r.duration.toFixed(1)}h`;
         locCell = `${esc(o.street)}<div class="small">${esc(o.suburb)}</div>`;
-        distCell = r.distance !== null ? `${r.distance}m` : '<span class="small">on street</span>';
+        distCell = approxNote(o) || (r.distance !== null ? `${r.distance}m` : '<span class="small">on street</span>');
       }
 
       const cid = c.client_id || '';
@@ -526,7 +540,7 @@ function sortAndFilter() {
         <td data-label="Client"><strong>${esc(c.name)}</strong>${c.notes?`<div class="small">${esc(c.notes)}</div>`:''}</td>
         <td data-label="Category">${c.category?`<span class="chip cat">${esc(c.category)}</span>`:''}<div class="small">${esc(c.source||'')}</div></td>
         <td data-label="Suburb">${esc(c.suburb||'')}<div class="small">${esc(c.postcode||'')}</div></td>
-        <td data-label="Address">${esc(c.address||'')}</td>
+        <td data-label="Address">${esc(c.address||'')}${pinFlag(c)}</td>
         
         <td data-label="When">${whenCell}</td>
         <td data-label="Duration">${durCell}</td>

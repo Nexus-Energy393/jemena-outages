@@ -16,6 +16,14 @@ on:
         description: "Set to true when this run is a 15-min retry; prevents further retries"
         required: false
         default: "false"
+      dry_run:
+        description: "true = rebuild the map but send nothing to the Nexy CRM (no leads created, refreshed or closed)"
+        required: false
+        default: "false"
+      geocode_budget:
+        description: "OpenStreetMap lookups this run may make for sites the address register could not place (blank = 200)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -27,8 +35,9 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    # 25 min: normal runs take ~5, but a geocode-budget run (200 new client
-    # lookups after a bulk clients.csv addition) can legitimately need ~15.
+    # 25 min: normal runs take ~5, but a run with many new sites to place (up
+    # to 7 minutes of address-register lookups, then up to 200 OpenStreetMap
+    # lookups at one a second) can legitimately need ~15.
     # A cancelled run commits nothing, so the timeout must never be the norm.
     timeout-minutes: 25
     outputs:
@@ -62,10 +71,14 @@ jobs:
           # Nexy CRM leads sink (replaces the retired Pipedrive integration)
           NEXY_INTAKE_SECRET: ${{ secrets.NEXY_INTAKE_SECRET }}
           NEXY_INTAKE_URL: ${{ vars.NEXY_INTAKE_URL || 'https://crm.nexusenergy.au/api/intake/outage-lead' }}
-          NEXY_DRY_RUN: ${{ vars.NEXY_DRY_RUN || 'false' }}
+          # A manual run can ask for a dry run; otherwise the repo variable decides.
+          NEXY_DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && 'true' || vars.NEXY_DRY_RUN || 'false' }}
           NEXY_MIN_HOURS: ${{ vars.NEXY_MIN_HOURS || '6' }}
           NEXY_MAX_DAYS_AHEAD: ${{ vars.NEXY_MAX_DAYS_AHEAD || '21' }}
           CRM_BASE_URL: ${{ vars.CRM_BASE_URL || 'https://crm.nexusenergy.au' }}
+          # Site lookups: seconds for the address register, lookups for OpenStreetMap.
+          VICMAP_TIME_BUDGET: ${{ vars.VICMAP_TIME_BUDGET || '420' }}
+          GEOCODE_BUDGET: ${{ github.event.inputs.geocode_budget || vars.GEOCODE_BUDGET || '200' }}
           MAP_BASE_URL: ${{ vars.MAP_BASE_URL || 'https://outages.nexusenergy.au' }}
         run: python scrape.py
 
