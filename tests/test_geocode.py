@@ -949,10 +949,36 @@ class SharedBuildings(unittest.TestCase):
         kept = scrape.dedupe_clients([self.crm("Chemist Warehouse - Lower Plenty", "a"), self.crm("Priceline Lower Plenty", "b")])
         self.assertEqual(len(kept), 2)
 
-    def test_two_crm_records_for_one_store_each_stay(self):
-        # Which duplicate to keep is the CRM's call; dropping one here would orphan its lead.
-        kept = scrape.dedupe_clients([self.crm("7-Eleven - Yallambie", "a"), self.crm("7-Eleven Yallambie", "b")])
-        self.assertEqual(len(kept), 2)
+    def test_two_crm_records_for_one_store_are_one_pin_that_remembers_both_ids(self):
+        # One store entered twice would otherwise raise two leads for every outage.
+        twins = [self.crm("Aldi Brunswick (service)", "org-c"), self.crm("ALDI Stores - Brunswick", "org-a"),
+                 self.crm("ALDI Brunswick", "org-b")]
+        kept = scrape.dedupe_clients(twins)
+        self.assertEqual([(k["crm_org_id"], k["also_ids"]) for k in kept], [("org-a", ["org-b", "org-c"])])
+        # the older record is kept whatever order the CRM lists them in
+        again = scrape.dedupe_clients([self.crm("ALDI Brunswick", "org-b"), self.crm("ALDI Stores - Brunswick", "org-a")])
+        self.assertEqual([k["crm_org_id"] for k in again], ["org-a"])
+
+    def test_what_makes_two_records_the_same_store(self):
+        same = lambda a, b, ca="Retail", cb="Retail": scrape._same_store(self.crm(a, "a", ca), self.crm(b, "b", cb))  # noqa: E731
+        self.assertTrue(same("7-Eleven - Yallambie", "7-Eleven Yallambie"))
+        self.assertTrue(same("7-Eleven Footscray", "7-Eleven Yarraville"))            # one servo, filed under two suburbs
+        self.assertFalse(same("Chemist Warehouse - Lower Plenty", "Priceline Lower Plenty"))
+        self.assertFalse(same("Northland Shopping Centre - Coles", "Northland Shopping Centre - Aldi"))
+        self.assertFalse(same("Northland Shopping Centre", "Northland Shopping Centre - Coles", "Shopping centre", "Supermarket"))
+        self.assertFalse(same("Amcal Pharmacy Preston", "Priceline Pharmacy Preston"))
+        self.assertFalse(same("Coles", "Coles Express", "Supermarket", "Fuel"))
+        # tenants are compared by their own names, not the centre's
+        self.assertFalse(same("Northland Shopping Centre - Chemist Warehouse", "Northland Shopping Centre - My Chemist"))
+        self.assertTrue(same("KFC in Keilor Shopping Centre", "KFC Keilor Downs", "", ""))
+        # the centre itself is nobody's twin, whatever its category says
+        self.assertFalse(same("Northland Shopping Centre", "Northland Medical Centre", "", "Medical"))
+        self.assertTrue(same("ALDI Preston South Shopping Centre", "ALDI Stores - Preston South", "", "Supermarket"))
+
+    def test_only_sites_pinned_on_their_building_can_be_called_the_same_store(self):
+        north = {**self.crm("McDonalds Eastlink Northbound", "a", "Fast food"), "geocoded": "street"}
+        south = {**self.crm("McDonalds Eastlink Southbound", "b", "Fast food"), "geocoded": "street"}
+        self.assertEqual(len(scrape.dedupe_clients([north, south])), 2)
 
     def test_an_osm_copy_of_a_crm_site_still_folds_into_it(self):
         osm = {"name": "ALDI Lower Plenty", "brand": "ALDI", "source": "osm", "category": "Aldi", **self.AT}
@@ -1009,6 +1035,97 @@ class HoldingLeadChanges(unittest.TestCase):
         summary, pushed = self.sync(self.rows(), self.EXISTING, hold=False)
         self.assertEqual(sorted(pushed), ["orgMOVED::INCD-139645-W", "orgNEW::INCD-139645-W", "orgOLD::INCD-139645-W"])
         self.assertEqual((summary["held_new"], summary["held_closures"], summary["retracted"]), (0, 0, 1))
+
+
+class OneLeadPerStore(unittest.TestCase):
+    """A store that already has a lead under another id is carried on under it, not given a second lead."""
+    FakeNexy = HoldingLeadChanges.FakeNexy
+    KEY = "INCD-139645-W"
+
+    def sync(self, affected, existing, hold=False):
+        fake = self.FakeNexy(existing)
+        fake.hold_changes = hold
+        with mock.patch.object(nexy_leads, "NexyClient", return_value=fake):
+            return nexy_leads.sync_to_nexy(affected), fake.pushed
+
+    def site(self, cid, also=None):
+        return match(client(-37.740, 145.115, client_id=cid, also_ids=also or []))
+
+    def test_a_lead_raised_under_the_old_id_is_refreshed_not_duplicated(self):
+        # Yesterday the lead was raised under the OpenStreetMap row "7-eleven-footscray".
+        existing = {f"7-eleven-footscray::{self.KEY}": {"exists": True, "status": "CONTACTED", "leadId": "L7"}}
+        summary, pushed = self.sync(self.site("orgA", ["7-eleven-footscray"]), existing)
+        self.assertEqual(pushed, [f"7-eleven-footscray::{self.KEY}"])
+        self.assertEqual((summary["created"], summary["updated"], summary["adopted"]), (0, 1, 1))
+        self.assertEqual(summary["client_lead_ids"], {"orgA": "L7"})                  # the map pin opens that lead
+
+    def test_carrying_a_lead_on_is_not_held_by_the_brake(self):
+        existing = {f"7-eleven-footscray::{self.KEY}": {"exists": True, "status": "NEW", "leadId": "L7"}}
+        summary, pushed = self.sync(self.site("orgA", ["7-eleven-footscray"]), existing, hold=True)
+        self.assertEqual((pushed, summary["held_new"]), ([f"7-eleven-footscray::{self.KEY}"], 0))
+
+    def test_its_own_lead_comes_first_and_an_open_one_before_a_closed_one(self):
+        own = {f"orgA::{self.KEY}": {"exists": True, "status": "NEW", "leadId": "L1"},
+               f"orgB::{self.KEY}": {"exists": True, "status": "CONTACTED", "leadId": "L2"}}
+        self.assertEqual(self.sync(self.site("orgA", ["orgB"]), own)[1], [f"orgA::{self.KEY}"])
+        twins = {f"orgB::{self.KEY}": {"exists": True, "status": "NOT_AFFECTED", "leadId": "L2"},
+                 f"orgC::{self.KEY}": {"exists": True, "status": "CONTACTED", "leadId": "L3"}}
+        self.assertEqual(self.sync(self.site("orgA", ["orgB", "orgC"]), twins)[1], [f"orgC::{self.KEY}"])
+
+    def test_no_lead_anywhere_opens_one_under_its_own_id(self):
+        summary, pushed = self.sync(self.site("orgA", ["orgB", "7-eleven-footscray"]), {})
+        self.assertEqual((pushed, summary["adopted"]), ([f"orgA::{self.KEY}"], 0))
+
+    def test_a_lead_the_rep_dismissed_under_the_old_id_stays_dismissed(self):
+        existing = {f"7-eleven-footscray::{self.KEY}": {"exists": True, "status": "DISMISSED", "leadId": "L7"}}
+        summary, pushed = self.sync(self.site("orgA", ["7-eleven-footscray"]), existing)
+        self.assertEqual(summary["created"], 0)
+        self.assertEqual(summary["not_affected_client_ids"], ["orgA"])
+
+    def test_an_old_id_that_is_another_sites_own_id_today_is_left_to_that_site(self):
+        # "woolworths-2" was this store yesterday; today the numbering has moved on and it is another store's id.
+        existing = {f"woolworths-2::{self.KEY}": {"exists": True, "status": "NEW", "leadId": "L7"}}
+        rows = self.site("orgA", ["woolworths-2"]) + self.site("woolworths-2")
+        summary, pushed = self.sync(rows, existing)
+        self.assertEqual(sorted(pushed), [f"orgA::{self.KEY}", f"woolworths-2::{self.KEY}"])
+        self.assertEqual(summary["adopted"], 0)
+
+    def test_when_the_crm_cannot_say_which_leads_exist_a_store_with_other_ids_waits(self):
+        class Blind(self.FakeNexy):
+            def statuses(self, ids):
+                raise RuntimeError("CRM is down")
+        fake = Blind({})
+        with mock.patch.object(nexy_leads, "NexyClient", return_value=fake):
+            summary = nexy_leads.sync_to_nexy(self.site("orgA", ["7-eleven-footscray"]) + self.site("orgPLAIN"))
+        self.assertEqual(fake.pushed, [f"orgPLAIN::{self.KEY}"])                       # no other ids: pushed as always
+        self.assertEqual(summary["skipped"], 1)
+
+    def test_two_sites_pointing_at_one_lead_push_it_once(self):
+        existing = {f"old-slug::{self.KEY}": {"exists": True, "status": "NEW", "leadId": "L7"}}
+        rows = self.site("orgA", ["old-slug"]) + self.site("orgB", ["old-slug"])
+        summary, pushed = self.sync(rows, existing)
+        self.assertEqual(pushed, [f"old-slug::{self.KEY}"])
+        self.assertEqual(summary["client_lead_ids"], {"orgA": "L7", "orgB": "L7"})
+
+    def test_a_withdrawn_match_closes_the_lead_under_whichever_id_it_has(self):
+        was = {"lat": -37.7388437, "lng": 145.116224, "at": "2026-12-04"}
+        moved = match(client(-37.728229, 145.11096, was=was, client_id="orgA", also_ids=["old-slug"]))
+        existing = {f"old-slug::{self.KEY}": {"exists": True, "status": "NEW", "leadId": "L7"}}
+        summary, pushed = self.sync(moved, existing)
+        self.assertEqual((pushed, summary["retracted"]), ([f"old-slug::{self.KEY}"], 1))
+
+
+class LeadAliasTable(unittest.TestCase):
+    def test_the_table_expires_on_its_own(self):
+        table = {"until": "2027-01-04", "ids": {"orgA": ["7-eleven-footscray"]}}
+        with mock.patch.object(scrape, "load_cache", return_value=table), \
+                mock.patch.object(scrape, "melbourne_now", return_value=NOW):
+            self.assertEqual(scrape.load_lead_aliases(), {"orgA": ["7-eleven-footscray"]})
+        with mock.patch.object(scrape, "load_cache", return_value={**table, "until": "2026-12-01"}), \
+                mock.patch.object(scrape, "melbourne_now", return_value=NOW):
+            self.assertEqual(scrape.load_lead_aliases(), {})
+        with mock.patch.object(scrape, "load_cache", return_value={}):
+            self.assertEqual(scrape.load_lead_aliases(), {})
 
 
 class AddressCheckReport(unittest.TestCase):

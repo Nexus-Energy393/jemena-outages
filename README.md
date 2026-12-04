@@ -208,6 +208,26 @@ For CRM-watched sites the `client_id` IS the CRM organisation id, so every
 lead lands pre-linked to the right organisation (existing-client scoring,
 site contacts and upsell context attach automatically).
 
+**One lead per store per outage.** A store can reach the map under more than
+one id, and each of them must not raise its own lead:
+
+- *One store entered twice in the CRM* ("ALDI Stores - Brunswick" and "Aldi
+  Brunswick (service)" at the same address). The two records are shown as one
+  pin, the older record's, which remembers the other id (`also_ids`). Only
+  records pinned on their building are compared, and never on category alone:
+  two tenants of one centre stay two sites.
+- *A lead raised before the pins were corrected (Dec 2026).* Until then a CRM
+  site on a wrong pin and the OpenStreetMap row for the same shop were two
+  pins, and the lead was raised under the OpenStreetMap row's name.
+  `.cache/lead_aliases.json` lists those former ids; it expires on its own
+  on the date inside it.
+
+Before anything is opened, the sync asks the CRM about the store's other ids
+too. If a lead already exists under one of them it is carried on (refreshed,
+cancelled or closed like any other) and no second lead is opened. If the CRM
+cannot be asked, a store with other ids waits for the next run. Map links
+made under an old id still land on the right pin.
+
 Configuration (repo **Settings → Secrets and variables → Actions**):
 
 | Name | Type | Purpose |

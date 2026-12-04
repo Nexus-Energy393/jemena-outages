@@ -438,6 +438,10 @@ function redrawClientLayers() {
                 .bindPopup(buildClientPopup(c, a, fan ? fan.shared : 1), popupOptions())
                 .addTo(layer);
     if (c.client_id) markersByClientId.set(c.client_id, { marker: m, layer, client: c, affected: a });
+    // A link made under the site's CRM id, or an id it used to have, lands here too.
+    [c.crm_org_id].concat(c.also_ids || []).forEach(id => {
+      if (id && !markersByClientId.has(id)) markersByClientId.set(id, { marker: m, layer, client: c, affected: a });
+    });
   }
   document.getElementById('affected-link').textContent = visibleAffected
     ? `${visibleAffected} affected clients`

@@ -1571,6 +1571,80 @@ def load_user_clients():
     return out
 
 
+_STORE_FILLER = {"THE", "AND", "PTY", "LTD", "AUSTRALIA", "GROUP", "STORE", "STORES", "SERVICE", "SHOPPING",
+                 "CENTRE", "CENTER", "SC"}
+_CENTRE_PHRASE = r"(?:SHOPPING\s+CENT(?:RE|ER)|SHOPPING\s+TOWN|HOMEMAKER\s+CENT(?:RE|ER)|PLAZA|MALL|MARKETPLACE|S/C)"
+
+
+def _store_name(c) -> str:
+    """The name as the CRM gives it, upper case, with a leading centre name
+    taken off a tenant: 'Northland Shopping Centre - Coles' -> 'COLES'."""
+    name = re.sub(r"\(.*?\)", " ", str(c.get("brand") or c.get("name") or "").upper())
+    name = re.sub("['’`]", "", name)
+    m = re.match(rf"^.*?{_CENTRE_PHRASE}\s*[-–—:]\s*(\S.*)$", name)
+    return m.group(1) if m else name
+
+
+def _store_words(c) -> list:
+    """The words that say which business a site is, in order, without its
+    own suburb: 'ALDI Stores - Brunswick' -> ['ALDI']."""
+    drop = _STORE_FILLER | {w for w in re.split(r"[^A-Z0-9]+", str(c.get("suburb") or "").upper()) if w}
+    return [w for w in re.split(r"[^A-Z0-9]+", _store_name(c)) if w and w not in drop]
+
+
+def _is_centre(c) -> bool:
+    """The shopping centre itself, as opposed to a shop in it."""
+    cat = str(c.get("category") or "").lower()
+    if cat:
+        return cat == "shopping centre"
+    name = re.sub(r"\(.*?\)", " ", str(c.get("brand") or c.get("name") or "").upper()).strip()
+    return bool(re.search(rf"{_CENTRE_PHRASE}\s*$", name)) and not re.search(r"\s(?:IN|AT)\s|\s[-–—:]\s", name)
+
+
+def _same_store(a, b) -> bool:
+    """Are two CRM records the same shop entered twice? Both must be pinned on
+    their building, at one address (the caller checks the distance), be the
+    same kind of business, and have names that start with the same word with
+    one name inside the other or two words in common.
+
+    Not the same store: "Northland Shopping Centre - Coles" and "... - Aldi"
+    (one address, different tenants), the centre itself and its medical
+    centre, "McDonalds Eastlink Northbound" and "Southbound" (two restaurants
+    whose pins are only known to the street)."""
+    if a.get("geocoded", "address") != "address" or b.get("geocoded", "address") != "address":
+        return False
+    ca, cb = str(a.get("category") or "").lower(), str(b.get("category") or "").lower()
+    if ca and cb and ca != cb:
+        return False
+    wa, wb = _store_words(a), _store_words(b)
+    if not wa or not wb or wa[0] != wb[0]:
+        return False
+    if _is_centre(a) != _is_centre(b):
+        return set(wa) == set(wb)
+    common = set(wa) & set(wb)
+    return common == set(wa) or common == set(wb) or len(common) >= 2
+
+
+LEAD_ALIASES_FILE = "lead_aliases.json"
+
+
+def load_lead_aliases() -> dict:
+    """{client_id: [ids the same store's leads were raised under before]}.
+
+    Written once, when the pins were corrected (Dec 2026). Until then a CRM
+    site on a wrong pin and the OpenStreetMap row for the same shop (on the
+    right spot) were two pins, and the lead was raised under the OpenStreetMap
+    row's name. With the CRM site on its real address the two fold into one
+    and the lead belongs to the CRM record: this table is how the leads
+    already open are found again under their old ids. It expires on its own
+    once those outages have passed."""
+    data = load_cache(LEAD_ALIASES_FILE)
+    until = str(data.get("until") or "")
+    if not data or (until and melbourne_now().date().isoformat() > until):
+        return {}
+    return {str(k): [str(x) for x in v] for k, v in (data.get("ids") or {}).items() if isinstance(v, list)}
+
+
 def dedupe_clients(clients, location_tolerance_m=50):
     """Collapse duplicates that refer to the same physical site.
 
@@ -1579,16 +1653,19 @@ def dedupe_clients(clients, location_tolerance_m=50):
     (case-insensitive). User-provided rows always win over OSM-pulled chains
     because they typically have richer contact info.
 
-    Two CRM organisations are never folded into one another. Now that sites
-    are pinned on their real address, every tenant of a shopping centre shares
-    one point, and "same category within 50 m" would fold Chemist Warehouse
-    into Priceline next door and silently stop watching one of them (132 sites,
-    measured Dec 2026). Where the CRM really does hold one store twice, each
-    record keeps its own lead, as it always has: which of the two to keep is a
-    decision for the CRM, not for a map.
+    Two CRM organisations are folded only when they are one store entered
+    twice ("ALDI Stores - Brunswick" and "Aldi Brunswick (service)" at the same
+    address, see _same_store), never on category alone. Now that sites are
+    pinned on their real address, every tenant of a shopping centre shares one
+    point, and "same category within 50 m" would fold Chemist Warehouse into
+    Priceline next door and silently stop watching one of them (132 sites,
+    measured Dec 2026). The record kept is the older one (smaller id), every
+    run, and it remembers the ids it stands in for (`also_ids`) so a lead
+    raised under the other record is carried on, not raised a second time
+    (see nexy_leads.py). Which record to keep in the CRM is still the CRM's call.
     """
-    # Sort so user clients are considered first
-    sorted_clients = sorted(clients, key=lambda c: (c.get("source") != "user",))
+    # Sort so user clients are considered first, the older CRM record before its twin
+    sorted_clients = sorted(clients, key=lambda c: (c.get("source") != "user", str(c.get("crm_org_id") or "")))
 
     kept = []
     for c in sorted_clients:
@@ -1610,8 +1687,10 @@ def dedupe_clients(clients, location_tolerance_m=50):
                 names_overlap = cname and kname and (cname in kname or kname in cname)
                 same_cat = ccat and ccat == kcat
                 both_crm = bool(c.get("crm_org_id") and k.get("crm_org_id") and c["crm_org_id"] != k["crm_org_id"])
-                if not both_crm and (same_brand or names_overlap or same_cat):
+                if _same_store(c, k) if both_crm else (same_brand or names_overlap or same_cat):
                     is_dup = True
+                    if both_crm:
+                        k["also_ids"] = sorted(set(k.get("also_ids") or []) | {c["crm_org_id"]} | set(c.get("also_ids") or []))
                     # Merge any contact info from the duplicate into the kept one
                     for field in ("contact_name", "contact_phone", "contact_email", "address"):
                         if not k.get(field) and c.get(field):
@@ -2480,6 +2559,18 @@ def main() -> int:
         seen_ids[cid] = n
         a["client"]["client_id"] = cid if n == 1 else f"{cid}-{n}"
 
+    # Other ids the same store has had leads under: the CRM record it was
+    # folded with (dedupe_clients) and the ids from before the pins were corrected.
+    lead_aliases = load_lead_aliases()
+    for a in affected:
+        c = a["client"]
+        also = [x for x in dict.fromkeys(list(c.get("also_ids") or []) + lead_aliases.get(c["client_id"], []))
+                if x and x != c["client_id"]]
+        if also:
+            c["also_ids"] = also
+        else:
+            c.pop("also_ids", None)
+
     # Push to the Nexy CRM leads inbox (no-op if NEXY_INTAKE_SECRET not set)
     try:
         from nexy_leads import sync_to_nexy
@@ -2553,6 +2644,8 @@ def main() -> int:
                   "lat", "lng", "lead_id"):
             if c.get(k) not in (None, ""):
                 out[k] = c.get(k)
+        if c.get("also_ids"):
+            out["also_ids"] = list(c["also_ids"])      # so a map link made under an old id still lands here
         # How well the pin is known. Only said when it is NOT the building, so
         # the payload stays small: "street" or "suburb", plus what was found.
         if c.get("geocoded") in ("street", "suburb-fallback"):

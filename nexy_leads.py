@@ -90,6 +90,7 @@ class NexyClient:
         except ValueError:
             self.street_near_m = DEFAULT_STREET_NEAR_M
         self._session = requests.Session()
+        self.status_read_incomplete = False    # set when the CRM could not be asked which leads exist
 
     @property
     def configured(self) -> bool:
@@ -121,6 +122,7 @@ class NexyClient:
             )
             if not r.ok:
                 print(f"[nexy] status read-back failed ({r.status_code}); continuing", flush=True)
+                self.status_read_incomplete = True
                 continue
             data = r.json() if r.content else {}
             for k, v in (data.get("statuses") or {}).items():
@@ -301,6 +303,9 @@ def prepare_opportunities(affected, min_hours, max_days_ahead=None, map_base_url
             payload["_retraction"] = retraction
             payload["_why"] = primary.get("_rejected") or ""
             payload["_client_id"] = cid
+            # The same store under the other ids it has had (a twin CRM record,
+            # the id from before its pin was corrected): see adopt_existing_leads.
+            payload["_also"] = [f"{x}::{key}" for x in (client.get("also_ids") or []) if x and x != cid]
             opportunities.append(payload)
 
     if skipped_weak:
@@ -310,6 +315,29 @@ def prepare_opportunities(affected, min_hours, max_days_ahead=None, map_base_url
     if skipped_too_far:
         print(f"[nexy] {skipped_too_far} opportunities skipped (outage > {max_days_ahead} days away)", flush=True)
     return opportunities
+
+
+def adopt_existing_leads(opps: list, state: dict) -> int:
+    """One lead per store per outage. An opportunity with no lead of its own
+    is pointed at the lead the same store already has under another id, so
+    that lead is carried on (refreshed, cancelled or closed like any other)
+    and a second one is not opened beside it. An open lead is preferred to a
+    closed one. state: {externalId: {...}} as read from the CRM. Returns how
+    many were pointed elsewhere."""
+    adopted = 0
+    # An id that is another site's own today is that site's lead, whoever had it before.
+    spoken_for = {o["externalId"] for o in opps}
+    for opp in opps:
+        also = opp.get("_also") or []
+        if not also or (state.get(opp["externalId"]) or {}).get("exists"):
+            continue
+        live = [x for x in also if (state.get(x) or {}).get("exists") and x not in spoken_for]
+        if not live:
+            continue
+        live.sort(key=lambda x: ((state[x].get("status") not in OPEN_STATUSES), x))
+        opp["externalId"] = live[0]
+        adopted += 1
+    return adopted
 
 
 # ---------------------------------------------------------------------------
@@ -342,15 +370,33 @@ def sync_to_nexy(affected):
         return summary
 
     ext_ids = [o["externalId"] for o in opps]
+    other_ids = sorted({x for o in opps for x in (o.get("_also") or [])} - set(ext_ids))
 
     # Pre-read CRM state: dismissed clients don't get NEW leads (their existing
     # rows still refresh so cancellations propagate).
     pre = {}
     if not nexy.dry_run:
         try:
-            pre = nexy.statuses(ext_ids)
+            pre = nexy.statuses(ext_ids + other_ids)
         except Exception as e:
+            nexy.status_read_incomplete = True
             print(f"[nexy] pre-sync status read failed (continuing): {e}", flush=True)
+    # Without knowing which leads exist, a store that may already have one
+    # under another id is left alone this run: better late than twice.
+    blind = bool(getattr(nexy, "status_read_incomplete", False)) and not nexy.dry_run
+    adopted = adopt_existing_leads(opps, pre)
+    if adopted:
+        print(f"[nexy] {adopted} opportunities carried on under the lead the same store already has "
+              "(another id for the same site)", flush=True)
+    summary["adopted"] = adopted
+    # Which sites each lead row speaks for, and each row once per run.
+    owners: dict[str, list[str]] = {}
+    had_other_ids: dict[str, bool] = {}
+    for opp in opps:
+        owners.setdefault(opp["externalId"], []).append(opp["_client_id"])
+        had_other_ids[opp["externalId"]] = had_other_ids.get(opp["externalId"], False) or bool(opp.get("_also"))
+    ext_ids = list(owners)
+    handled: set[str] = set()
     dismissed_clients = set()
     client_lead: dict[str, str] = {}
     for opp in opps:
@@ -363,8 +409,15 @@ def sync_to_nexy(affected):
         cancelled_only = opp.pop("_cancelled_only")
         retraction = opp.pop("_retraction", False)
         why = opp.pop("_why", "")
+        opp.pop("_also", None)
         st = pre.get(opp["externalId"]) or {}
         is_new = not st.get("exists")
+        if opp["externalId"] in handled:
+            continue                                  # two records, one store, one lead: already dealt with
+        handled.add(opp["externalId"])
+        if blind and is_new and had_other_ids.get(opp["externalId"]):
+            summary["skipped"] += 1
+            continue
 
         if retraction:
             # Nothing to close unless an earlier run opened a lead that is
@@ -429,9 +482,9 @@ def sync_to_nexy(affected):
             post = nexy.statuses(ext_ids)
             per_client: dict[str, list[dict]] = {}
             for ext, st in post.items():
-                cid = ext.split("::", 1)[0]
                 if st.get("exists"):
-                    per_client.setdefault(cid, []).append(st)
+                    for cid in owners.get(ext) or [ext.split("::", 1)[0]]:
+                        per_client.setdefault(cid, []).append(st)
             for cid, sts in per_client.items():
                 open_lead = next((s for s in sts if s.get("status") not in ("NOT_AFFECTED", "EXPIRED") and not s.get("archived")), None)
                 pick = open_lead or sts[0]
