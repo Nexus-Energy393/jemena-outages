@@ -306,16 +306,12 @@
   },
   "1 HALL ROAD|CARRUM DOWNS|3201|UNITED CARRUM DOWNS": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -38.099531,
-    "lng": 145.174738,
-    "locality": "CARRUM DOWNS",
-    "matched": "nearest numbered address: 11 HALL ROAD CARRUM DOWNS 3201",
-    "pending": "osm",
-    "postcode": "3201",
-    "road": "Hall Road",
+    "geocoded": "address",
+    "lat": -38.099282,
+    "lng": 145.174203,
+    "matched": "OpenStreetMap: United, 1 Hall Road, Carrum Downs, 3201",
     "v": 2,
-    "via": "vicmap-near"
+    "via": "osm"
   },
   "1 HIGH ST|BERWICK|3806|ALH GROUP - BERWICK INN HOTEL": {
     "at": "2026-12-04",
@@ -385,16 +381,12 @@
   },
   "1 KARINIE STREET|SWAN HILL|3585|UNITED SWAN HILL": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -35.32764,
-    "lng": 143.552732,
-    "locality": "SWAN HILL",
-    "matched": "nearest numbered address: 81 KARINIE STREET SWAN HILL 3585",
-    "pending": "osm",
-    "postcode": "3585",
-    "road": "Karinie Street",
+    "geocoded": "address",
+    "lat": -35.32658,
+    "lng": 143.551902,
+    "matched": "OpenStreetMap: United, Karinie Street, Swan Hill, 3585",
     "v": 2,
-    "via": "vicmap-near",
+    "via": "osm",
     "was": {
       "at": "2026-12-04",
       "lat": -35.3242125,
@@ -2376,16 +2368,12 @@
   },
   "1051 MOOROODUC HIGHWAY|MOOROODUC|3933|UNITED MOOROODUC": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -38.258406,
-    "lng": 145.077206,
-    "locality": "MOOROODUC",
-    "matched": "between 997 and 1061 MOOROODUC HIGHWAY MOOROODUC 3933",
-    "pending": "osm",
-    "postcode": "3933",
-    "road": "Moorooduc Highway",
+    "geocoded": "address",
+    "lat": -38.258318,
+    "lng": 145.077251,
+    "matched": "OpenStreetMap: 1051 Moorooduc Highway, Moorooduc, 3933",
     "v": 2,
-    "via": "vicmap-interpolated"
+    "via": "osm"
   },
   "105A KANGAROO ROAD|HUGHESDALE|3166|HEADSTART EARLY LEARNING CENTRE HUGHESDALE": {
     "at": "2026-12-04",
@@ -8195,7 +8183,6 @@
     "lng": 145.142705,
     "locality": "SPRINGVALE",
     "matched": "nearest numbered address: 917 PRINCES HIGHWAY SPRINGVALE 3171 (the register has this in Springvale, not Clayton)",
-    "pending": "osm",
     "postcode": "3171",
     "road": "Princes Highway",
     "v": 2,
@@ -9456,7 +9443,6 @@
     "lng": 145.159465,
     "locality": "TEMPLESTOWE",
     "matched": "nearest numbered address: 119 REYNOLDS ROAD TEMPLESTOWE 3106 (the register has this in Templestowe, not Doncaster)",
-    "pending": "osm",
     "postcode": "3106",
     "road": "Reynolds Road",
     "v": 2,
@@ -10830,16 +10816,12 @@
   },
   "2 MARSHALLS ROAD, TRARALGON, 3844|TRARALGON|3844|TERRYWHITE CHEMMART TRARALGON": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -38.178898,
-    "lng": 146.556477,
-    "locality": "TRARALGON",
-    "matched": "nearest numbered address: 60 MARSHALLS ROAD TRARALGON 3844",
-    "pending": "osm",
-    "postcode": "3844",
-    "road": "Marshalls Road",
+    "geocoded": "address",
+    "lat": -38.179141,
+    "lng": 146.562196,
+    "matched": "OpenStreetMap: Coles, 2 Marshalls Road, Traralgon, 3844",
     "v": 2,
-    "via": "vicmap-near",
+    "via": "osm",
     "was": {
       "at": "2026-12-04",
       "lat": -38.1946636,
@@ -12634,16 +12616,12 @@
   },
   "211 RACECOURSE RD|MORNINGTON|3931|UNITED MORNINGTON": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -38.24629,
-    "lng": 145.061134,
-    "locality": "MORNINGTON",
-    "matched": "nearest numbered address: 261 RACECOURSE ROAD MORNINGTON 3931",
-    "pending": "osm",
-    "postcode": "3931",
-    "road": "Racecourse Road",
+    "geocoded": "address",
+    "lat": -38.238336,
+    "lng": 145.065515,
+    "matched": "OpenStreetMap: United, 211 Racecourse Road, Mornington, 3931",
     "v": 2,
-    "via": "vicmap-near",
+    "via": "osm",
     "was": {
       "at": "2026-12-04",
       "lat": -38.238336,
@@ -17809,11 +17787,18 @@
   },
   "295 LAKE ALBERT ROAD, KOORINGAL, 2650|KOORINGAL|2650|WARRAGUL MEDICAL CENTRE": {
     "at": "2026-12-04",
-    "geocoded": "suburb-fallback",
-    "lat": -37.9109088,
-    "lng": 145.3230915,
-    "pending": "osm",
-    "v": 2
+    "geocoded": "street",
+    "lat": -35.151548,
+    "lng": 147.372721,
+    "matched": "OpenStreetMap: Lake Albert Road, Kooringal, 2650 (road only, no house number)",
+    "v": 2,
+    "via": "osm-street",
+    "was": {
+      "at": "2026-12-04",
+      "lat": -37.9109088,
+      "lng": 145.3230915,
+      "pin": "suburb-fallback"
+    }
   },
   "295 LAKE ALBERT ROAD|KOORINGAL|2650|KOORINGAL MEDICAL CENTRE": {
     "at": "2026-12-04",
@@ -23840,16 +23825,12 @@
   },
   "451 LEAKES ROAD|TRUGANINA|3029|UNITED TRUGANINA SOUTH": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -37.838164,
-    "lng": 144.730295,
-    "locality": "TRUGANINA",
-    "matched": "between 381 and 471 LEAKES ROAD TRUGANINA 3029",
-    "pending": "osm",
-    "postcode": "3029",
-    "road": "Leakes Road",
+    "geocoded": "address",
+    "lat": -37.838505,
+    "lng": 144.730316,
+    "matched": "OpenStreetMap: United Truganina, 451 Leakes Road, Truganina, 3029",
     "v": 2,
-    "via": "vicmap-interpolated"
+    "via": "osm"
   },
   "451 LOWER HEIDELBERG ROAD, HEIDELBERG, 3084|HEIDELBERG|3084|BWS EAGLEMONT": {
     "at": "2026-12-04",
@@ -28751,11 +28732,18 @@
   },
   "650-662 KOROROIT ROAD|ALTONA|3018|UNITED ALTONA": {
     "at": "2026-12-04",
-    "geocoded": "address",
-    "lat": -37.8482247,
-    "lng": 144.8219347,
-    "pending": "osm",
-    "v": 2
+    "geocoded": "suburb-fallback",
+    "lat": -37.86325,
+    "lng": 144.8227,
+    "matched": "address not found; pinned on the centre of Altona",
+    "v": 2,
+    "via": "suburb",
+    "was": {
+      "at": "2026-12-04",
+      "lat": -37.8482247,
+      "lng": 144.8219347,
+      "pin": "address"
+    }
   },
   "6511 WESTERN FREEWAY, BALLAN, 3342|BALLAN|3342|MOBIL BALLAN": {
     "at": "2026-12-04",
@@ -30539,7 +30527,6 @@
     "lng": 145.411473,
     "locality": "SHEPPARTON NORTH",
     "matched": "nearest numbered address: 629 GOULBURN VALLEY HIGHWAY SHEPPARTON NORTH 3631 (the register has this in Shepparton North, not Shepparton)",
-    "pending": "osm",
     "postcode": "3631",
     "road": "Goulburn Valley Highway",
     "v": 2,
@@ -32618,16 +32605,12 @@
   },
   "899 MELTON HIGHWAY|HILLSIDE|3037|UNITED HILLSIDE": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -37.690857,
-    "lng": 144.732232,
-    "locality": "HILLSIDE (GREATER MELBOURNE)",
-    "matched": "nearest numbered address: 821 MELTON HIGHWAY HILLSIDE (GREATER MELBOURNE) 3037",
-    "pending": "osm",
-    "postcode": "3037",
-    "road": "Melton Highway",
+    "geocoded": "address",
+    "lat": -37.690955,
+    "lng": 144.731546,
+    "matched": "OpenStreetMap: United, 821-899 Melton Highway, Hillside, 3037",
     "v": 2,
-    "via": "vicmap-near"
+    "via": "osm"
   },
   "9 / 222 ANAKIE ROAD|BELL PARK|3215|ALDI STORES - BELL PARK": {
     "at": "2026-12-04",
@@ -34248,7 +34231,6 @@
     "lng": 144.885264,
     "locality": "YARRAVILLE",
     "matched": "on Anderson Street, YARRAVILLE (no house number given)",
-    "pending": "osm",
     "postcode": "3013",
     "road": "Anderson Street",
     "v": 2,
@@ -40751,16 +40733,12 @@
   },
   "HIGH STREET, CRANBOURNE, 3977|CRANBOURNE|3977|TERRYWHITE CHEMMART CRANBOURNE": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -38.104403,
-    "lng": 145.282277,
-    "locality": "CRANBOURNE",
-    "matched": "on High Street, CRANBOURNE (no house number given)",
-    "pending": "osm",
-    "postcode": "3977",
-    "road": "High Street",
+    "geocoded": "address",
+    "lat": -38.112475,
+    "lng": 145.282641,
+    "matched": "OpenStreetMap: TerryWhite Chemmart, High Street, Cranbourne, 3977",
     "v": 2,
-    "via": "vicmap-street",
+    "via": "osm",
     "was": {
       "at": "2026-12-04",
       "lat": -38.1123409,
@@ -42020,16 +41998,12 @@
   },
   "LOT 1 MURRAY VALLEY HIGHWAY|YARRAWONGA|3730|UNITED YARRAWONGA": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -36.019494,
-    "lng": 145.998689,
-    "locality": "YARRAWONGA",
-    "matched": "on Murray Valley Highway, YARRAWONGA (no house number given)",
-    "pending": "osm",
-    "postcode": "3730",
-    "road": "Murray Valley Highway",
+    "geocoded": "address",
+    "lat": -36.0129,
+    "lng": 146.018284,
+    "matched": "OpenStreetMap: United, Murray Valley Highway, Yarrawonga, 3730",
     "v": 2,
-    "via": "vicmap-street",
+    "via": "osm",
     "was": {
       "at": "2026-12-04",
       "lat": -36.0214066,
@@ -44545,16 +44519,12 @@
   },
   "POST OFFICE LANE, TRARALGON, 3844|TRARALGON|3844|ZAMBRERO TRARALGON": {
     "at": "2026-12-04",
-    "geocoded": "street",
-    "lat": -38.195536,
-    "lng": 146.537459,
-    "locality": "TRARALGON",
-    "matched": "on Post Office Lane, TRARALGON (no house number given)",
-    "pending": "osm",
-    "postcode": "3844",
-    "road": "Post Office Lane",
+    "geocoded": "address",
+    "lat": -38.195985,
+    "lng": 146.537245,
+    "matched": "OpenStreetMap: Zambrero, Post Office Lane, Traralgon, 3844",
     "v": 2,
-    "via": "vicmap-street",
+    "via": "osm",
     "was": {
       "at": "2026-12-04",
       "lat": -38.1946636,
@@ -44655,7 +44625,6 @@
     "lng": 145.415087,
     "locality": "OFFICER",
     "matched": "on Princes Highway, OFFICER (no house number given)",
-    "pending": "osm",
     "postcode": "3809",
     "road": "Princes Highway",
     "v": 2,
@@ -50179,10 +50148,7 @@
   },
   "THE GLEN|||THE GLEN": {
     "at": "2026-12-04",
-    "geocoded": "address",
-    "lat": -37.8763923,
-    "lng": 145.1651373,
-    "pending": "osm",
+    "unlocated": true,
     "v": 2
   },
   "THE LAKES BLVD & GORDONS RD|SOUTH MORANG|3752|COLES MILL PARK LAKES": {
@@ -50301,10 +50267,7 @@
   },
   "TOTAL TOOLS|||TOTAL TOOLS": {
     "at": "2026-12-04",
-    "geocoded": "address",
-    "lat": -37.8166887,
-    "lng": 145.200794,
-    "pending": "osm",
+    "unlocated": true,
     "v": 2
   },
   "TOWERHILL, GOLF LINKS RD|FRANKSTON|3199|MCDONALDS TOWERHILL": {
@@ -50882,10 +50845,11 @@
   "VICINITY CENTRES|CHADSTONE||VICINITY CENTRES": {
     "at": "2026-12-04",
     "geocoded": "suburb-fallback",
-    "lat": -37.8822799,
-    "lng": 145.1001365,
-    "pending": "osm",
-    "v": 2
+    "lat": -37.88295,
+    "lng": 145.10005,
+    "matched": "address not found; pinned on the centre of Chadstone",
+    "v": 2,
+    "via": "suburb"
   },
   "VICINITY CENTRES|||VICINITY CENTRES": {
     "geocoded": "address",
