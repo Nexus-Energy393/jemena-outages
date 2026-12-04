@@ -1601,6 +1601,26 @@ def _is_centre(c) -> bool:
     return bool(re.search(rf"{_CENTRE_PHRASE}\s*$", name)) and not re.search(r"\s(?:IN|AT)\s|\s[-–—:]\s", name)
 
 
+def _names_match(a, b, exact: bool = False) -> bool:
+    """Do two names say the same business? They start with the same word and
+    one is inside the other, or they share two words ("McDonald's Barkly
+    Square" and "McDonalds Brunswick II"). exact: every word must agree."""
+    wa, wb = _store_words(a), _store_words(b)
+    if not wa or not wb or wa[0] != wb[0]:
+        return False
+    if exact:
+        return set(wa) == set(wb)
+    common = set(wa) & set(wb)
+    return common == set(wa) or common == set(wb) or len(common) >= 2
+
+
+# A CRM site is pinned on its address point; the OpenStreetMap row for the same
+# shop sits on the shop. On a big site (Dan Murphy's, Bunnings) those are more
+# than 50 m apart, so a row of exactly the same name is still the same store
+# out to here.
+BRAND_FOLD_M = 120
+
+
 def _same_store(a, b) -> bool:
     """Are two CRM records the same shop entered twice? Both must be pinned on
     their building, at one address (the caller checks the distance), be the
@@ -1616,13 +1636,7 @@ def _same_store(a, b) -> bool:
     ca, cb = str(a.get("category") or "").lower(), str(b.get("category") or "").lower()
     if ca and cb and ca != cb:
         return False
-    wa, wb = _store_words(a), _store_words(b)
-    if not wa or not wb or wa[0] != wb[0]:
-        return False
-    if _is_centre(a) != _is_centre(b):
-        return set(wa) == set(wb)
-    common = set(wa) & set(wb)
-    return common == set(wa) or common == set(wb) or len(common) >= 2
+    return _names_match(a, b, exact=_is_centre(a) != _is_centre(b))
 
 
 LEAD_ALIASES_FILE = "lead_aliases.json"
@@ -1678,6 +1692,11 @@ def dedupe_clients(clients, location_tolerance_m=50):
         is_dup = False
         for k in kept:
             d = haversine_m(clat, clng, k["lat"], k["lng"])
+            # A CRM site and an OpenStreetMap row of the very same name, a little further apart.
+            if (location_tolerance_m < d <= BRAND_FOLD_M and bool(c.get("crm_org_id")) != bool(k.get("crm_org_id"))
+                    and _names_match(c, k, exact=True)):
+                is_dup = True
+                break
             if d <= location_tolerance_m:
                 kname = (k.get("name") or "").lower()
                 kbrand = (k.get("brand") or k.get("name") or "").lower()
@@ -1687,7 +1706,11 @@ def dedupe_clients(clients, location_tolerance_m=50):
                 names_overlap = cname and kname and (cname in kname or kname in cname)
                 same_cat = ccat and ccat == kcat
                 both_crm = bool(c.get("crm_org_id") and k.get("crm_org_id") and c["crm_org_id"] != k["crm_org_id"])
-                if _same_store(c, k) if both_crm else (same_brand or names_overlap or same_cat):
+                # A CRM site and an OpenStreetMap row: the names are compared word by
+                # word too ("McDonalds Preston II" is "McDonald's Preston").
+                mixed = bool(c.get("crm_org_id")) != bool(k.get("crm_org_id"))
+                if _same_store(c, k) if both_crm else (same_brand or names_overlap or same_cat
+                                                         or (mixed and _names_match(c, k))):
                     is_dup = True
                     if both_crm:
                         k["also_ids"] = sorted(set(k.get("also_ids") or []) | {c["crm_org_id"]} | set(c.get("also_ids") or []))

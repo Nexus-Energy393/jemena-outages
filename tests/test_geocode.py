@@ -986,6 +986,26 @@ class SharedBuildings(unittest.TestCase):
         kept = scrape.dedupe_clients([osm, crm])
         self.assertEqual([k["source"] for k in kept], ["user"])
 
+    def test_an_osm_copy_is_recognised_by_its_words_not_its_punctuation(self):
+        crm = self.crm("McDonalds Preston II", "a", "Fast food")
+        osm = {"name": "McDonald's Preston", "brand": "McDonald's", "source": "osm", "category": "McDonald's", **self.AT}
+        self.assertEqual([k["source"] for k in scrape.dedupe_clients([osm, crm])], ["user"])
+        other = {"name": "KFC Preston", "brand": "KFC", "source": "osm", "category": "KFC", **self.AT}
+        self.assertEqual(len(scrape.dedupe_clients([other, crm])), 2)
+
+    def test_an_osm_copy_of_the_very_same_name_folds_a_little_further_out(self):
+        crm = {**self.crm("Dan Murphy's BORONIA", "a", "Liquor"), "suburb": "BORONIA"}
+        far = {"lat": self.AT["lat"] + 0.0008, "lng": self.AT["lng"]}                 # about 90 m north
+        same = {"name": "Dan Murphy's Boronia", "brand": "Dan Murphy's", "source": "osm", "category": "Dan Murphy's", **far}
+        self.assertEqual([k["source"] for k in scrape.dedupe_clients([same, crm])], ["user"])
+        # ...but only the very same name: a Coles Express in the car park is not the Coles
+        coles = self.crm("Coles Express", "b", "Fuel")
+        market = {"name": "Coles", "brand": "Coles", "source": "osm", "category": "Coles", **far}
+        self.assertEqual(len(scrape.dedupe_clients([market, coles])), 2)
+        # and never two OpenStreetMap rows on their own
+        twin = {**same, "lat": self.AT["lat"]}
+        self.assertEqual(len(scrape.dedupe_clients([same, twin])), 2)
+
     def test_a_crm_name_does_not_pick_up_the_nearest_shopping_centre(self):
         mall = {"name": "Lower Plenty Shopping Centre", "category": "Shopping centre", "source": "osm", **self.AT}
         crm = {"name": "Chemist Warehouse - Lower Plenty", "suburb": "Lower Plenty", "source": "user", **self.AT}
