@@ -195,12 +195,15 @@ function esc(s) { return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<
 // as good as the pin. The note says what the lookup did find.
 function pinFlag(c) {
   if (!c.pin) return '';
-  const label = c.pin === 'suburb' ? 'Pin approximate: address not found' : 'Pin on street, not the building';
+  const label = c.pin === 'suburb' ? 'Pin approximate: address not found'
+    : (loosePin(c) ? 'Pin approximate: check the address' : 'Pin on street, not the building');
   return `<div><span class="pin-flag" title="${esc(c.pin_note || '')}">${label}</span></div>`;
 }
-function approxNote(o) {
+// Found by business name only: right suburb, but possibly not the right store.
+function loosePin(c) { return /in the suburb|could not be read/.test((c && c.pin_note) || ''); }
+function approxNote(o, c) {
   if (o._approx === 'suburb') return '<span class="small">suburb centre in zone</span>';
-  if (o._approx === 'street') return '<span class="small">street runs through zone</span>';
+  if (o._approx === 'street') return `<span class="small">${loosePin(c) ? 'approximate pin in zone' : 'street runs through zone'}</span>`;
   return '';
 }
 
@@ -510,7 +513,7 @@ function sortAndFilter() {
             return `<div>${esc(st)} <span class="small">${esc(sub)}</span></div>`;
           }).join('');
         }
-        distCell = approxNote(o) || (r._minDistance !== null
+        distCell = approxNote(o, c) || (r._minDistance !== null
           ? `${r._minDistance}m <span class="small">closest</span>`
           : '<span class="small">on street</span>');
       } else {
@@ -518,7 +521,7 @@ function sortAndFilter() {
         whenCell = `${esc(o.start)} – ${esc(o.end)} ${cancelledChip}`;
         durCell = `${r.duration.toFixed(1)}h`;
         locCell = `${esc(o.street)}<div class="small">${esc(o.suburb)}</div>`;
-        distCell = approxNote(o) || (r.distance !== null ? `${r.distance}m` : '<span class="small">on street</span>');
+        distCell = approxNote(o, c) || (r.distance !== null ? `${r.distance}m` : '<span class="small">on street</span>');
       }
 
       const cid = c.client_id || '';

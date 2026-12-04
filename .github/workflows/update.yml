@@ -40,8 +40,8 @@ jobs:
   update:
     runs-on: ubuntu-latest
     # 25 min: normal runs take ~5, but a run with many new sites to place (up
-    # to 7 minutes of address-register lookups, then up to 200 OpenStreetMap
-    # lookups at one a second) can legitimately need ~15.
+    # to 7 minutes of address-register lookups, then up to 8 minutes or 200
+    # OpenStreetMap lookups, whichever comes first) can legitimately need ~20.
     # A cancelled run commits nothing, so the timeout must never be the norm.
     timeout-minutes: 25
     outputs:

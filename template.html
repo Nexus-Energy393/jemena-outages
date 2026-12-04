@@ -169,7 +169,10 @@ function pinNoteHtml(client) {
     return `<div class="pin-warn"><strong>Pin is approximate</strong>This address could not be found, so the pin is the centre of ${esc(client.suburb || 'the suburb')}, not the building. Check the address before acting on an outage here.${fix}</div>`;
   }
   if (client.pin === 'street') {
-    return `<div class="pin-warn"><strong>Pin is on the right street, not the building</strong>${esc(client.pin_note || 'The house number could not be found.')}${fix}</div>`;
+    // Found by business name only: right suburb, but possibly not the right store.
+    const loose = /in the suburb|could not be read/.test(client.pin_note || '');
+    const head = loose ? 'Pin is approximate' : 'Pin is on the right street, not the building';
+    return `<div class="pin-warn"><strong>${head}</strong>${esc(client.pin_note || 'The house number could not be found.')}${fix}</div>`;
   }
   return client.pin_note ? `<div class="pin-note">Pin: ${esc(client.pin_note)}</div>` : '';
 }

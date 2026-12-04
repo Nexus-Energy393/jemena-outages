@@ -1028,6 +1028,21 @@ class AddressCheckReport(unittest.TestCase):
         self.assertEqual([r["Pin"] for r in rows], ["Not on the map", "Suburb only"])
         self.assertEqual(rows[1]["CRM record id"], "org9")
 
+    def test_a_pin_found_by_business_name_alone_is_called_approximate(self):
+        import csv
+        import tempfile
+        a = {"name": "Liquorland Ringwood", "address": "Ringwood, 3134", "suburb": "Ringwood", "postcode": "3134"}
+        b = {"name": "KFC Doreen", "address": "Activity Way", "suburb": "Doreen", "postcode": "3754"}
+        cache = {scrape._client_cache_key(a): geocode.make_result(
+                     -37.81, 145.23, "street", "osm-street",
+                     "OpenStreetMap: Liquorland, Seymour Street, Ringwood, 3134 (one of 2 in the suburb; the address in the CRM does not say which)"),
+                 scrape._client_cache_key(b): geocode.make_result(-37.6, 145.13, "street", "vicmap-street", "on Activity Way, DOREEN (no house number given)")}
+        with tempfile.TemporaryDirectory() as d:
+            scrape.write_address_check([a, b], cache, Path(d) / "check.csv")
+            with open(Path(d) / "check.csv", encoding="utf-8") as f:
+                rows = list(csv.DictReader(f))
+        self.assertEqual([(r["Site"], r["Pin"]) for r in rows], [("Liquorland Ringwood", "Approximate"), ("KFC Doreen", "Street only")])
+
 
 if __name__ == "__main__":
     unittest.main()

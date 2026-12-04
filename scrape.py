@@ -1698,6 +1698,13 @@ def enrich_client_names(clients):
 GEOCODE_SUMMARY: dict = {}
 
 
+def _loose_pin(matched) -> bool:
+    """A "street" pin that is really "somewhere in the suburb": the business
+    was found by name, and either it has more than one store there or the CRM
+    address could not be read. Treated like a street pin, described honestly."""
+    return bool(re.search(r"in the suburb|could not be read", str(matched or "")))
+
+
 def write_address_check(user_clients, client_cache, path=None) -> int:
     """docs/address_check.csv: every watched site whose pin is not on its
     building, with why. These are the records to fix in the CRM; the map
@@ -1717,9 +1724,11 @@ def write_address_check(user_clients, client_cache, path=None) -> int:
         else:
             level = "Street only" if hit.get("geocoded") == "street" else "Suburb only"
             why = hit.get("matched") or "address not found; pinned on the centre of the suburb"
+            if level == "Street only" and _loose_pin(why):
+                level = "Approximate"                  # found by business name; may be the wrong store
         rows.append([level, c.get("name", ""), c.get("address", ""), c.get("suburb", ""), c.get("postcode", ""),
                      why, c.get("notes", ""), (c.get("crm_org_id") or "").strip()])
-    order = {"Not on the map": 0, "Suburb only": 1, "Street only": 2}
+    order = {"Not on the map": 0, "Suburb only": 1, "Approximate": 2, "Street only": 3}
     rows.sort(key=lambda r: (order.get(r[0], 9), r[3].upper(), r[1].upper()))
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -2178,6 +2187,8 @@ def write_affected_csv(affected, path, default_min_hours):
                         basis = "In zone, street not listed by AusNet"
                     elif o.get("_verified") == "street-shared":
                         basis = "On the outage's street, fewer customers affected than sites"
+                    elif o.get("_approx") == "street" and _loose_pin(c.get("matched")):
+                        basis = "Approximate pin is in the zone (the CRM address does not identify the store, check before acting)"
                     elif o.get("_approx") == "street":
                         basis = "Site's street runs through the zone (house number not located)"
                     elif o.get("_approx") == "suburb":
@@ -2192,7 +2203,8 @@ def write_affected_csv(affected, path, default_min_hours):
                         o.get("_distance_m", "") if label == "Possible" else "",
                         round(total, 2), round(longest, 2),
                         threshold, opportunity, c.get("notes", ""),
-                        {"street": "Street only", "suburb-fallback": "Suburb only"}.get(c.get("geocoded"), "Address"),
+                        ("Approximate" if c.get("geocoded") == "street" and _loose_pin(c.get("matched")) else
+                         {"street": "Street only", "suburb-fallback": "Suburb only"}.get(c.get("geocoded"), "Address")),
                         c.get("matched", ""),
                     ])
 
