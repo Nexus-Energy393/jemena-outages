@@ -36,7 +36,10 @@ address register (geocode.py):
     gate on either name, instead of being ruled out on a CRM slip.
   * A record can arrive already withdrawn (`_moved`: the site's pin was
     corrected and the corrected pin is outside the outage) or resting on an
-    approximate pin (`_approx`). Withdrawn records are left alone. An
+    approximate pin (`_approx`). Withdrawn records are left alone, except
+    those flagged `_needs_street`: the corrected pin is still within 250 m of
+    the boundary, so the old match stands (as a possible) if AusNet lists the
+    site's street for the incident, and is withdrawn if it does not. An
     approximate one that AusNet's street search confirms is promoted like any
     other; one AusNet's own data rules out is rejected firmly, pin or no pin.
 
@@ -120,6 +123,11 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
                 # itself uses for this incident; a postcode-only town match
                 # would be asking about the wrong locality.
                 street = site_street(client) if site_town else ""
+                if rec.get("_needs_street") and not street:
+                    # A corrected pin just outside the boundary, and no street to
+                    # ask AusNet about: nothing left to hold the old match up.
+                    rec["_rejected"] = "the site's pin was corrected and its address is outside this outage"
+                    continue
                 if street:
                     pending.append((a, rec, was_definite, street, site_town))
                 elif shaky:
@@ -149,6 +157,12 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
                 else:
                     rec["_verified"] = "town"
                     stats["kept"] += 1
+            elif rec["incident_id"] in incidents and rec.get("_needs_street"):
+                # Listed street, building a little outside the drawn boundary:
+                # enough to keep an existing lead alive, not enough for "definite".
+                rec["_verified"] = "street"
+                rec["street"] = f"{street} (listed by AusNet; building {rec.get('_distance_m', '?')} m outside the boundary)"
+                stats["kept"] += 1
             elif rec["incident_id"] in incidents:
                 rec["_verified"] = "street"
                 rec["street"] = f"{street} (confirmed by AusNet)"

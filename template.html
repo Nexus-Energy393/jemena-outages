@@ -174,12 +174,13 @@ function pinNoteHtml(client) {
   return client.pin_note ? `<div class="pin-note">Pin: ${esc(client.pin_note)}</div>` : '';
 }
 
-function buildClientPopup(client, affected) {
+function buildClientPopup(client, affected, sharedWith) {
   let header = `<h3>${esc(client.name)}</h3>`;
   if (client.category) header += `<div><span class="chip cat">${esc(client.category)}</span></div>`;
   let body = '';
   if (client.address) body += `<div style="font-size:12px;color:#666">${esc(client.address)}, ${esc(client.suburb||'')} ${esc(client.postcode||'')}</div>`;
   body += pinNoteHtml(client);
+  if (sharedWith > 1) body += `<div class="pin-note">One of ${sharedWith} watched sites at this address (markers spread out so each can be opened).</div>`;
   if (client.contact_name || client.contact_phone || client.contact_email) {
     body += '<h4>Contact</h4>';
     if (client.contact_name) body += `<div>${esc(client.contact_name)}</div>`;
@@ -380,6 +381,29 @@ function affectedSoonestDays(a) {
   return best;
 }
 
+// Every tenant of a shopping centre has the centre's address, so they share one
+// point and only the top marker could be clicked. Sites at the same point are
+// fanned out in a small ring (16 to 45 m across, on the map only; matching
+// uses the real point) so each one can be opened.
+const FAN = (() => {
+  const groups = new Map();
+  for (const c of (DATA.clients || [])) {
+    const k = Number(c.lat).toFixed(5) + ',' + Number(c.lng).toFixed(5);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(c);
+  }
+  const out = new Map();
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    const r = Math.min(45, 10 + 3 * g.length);
+    g.forEach((c, i) => {
+      const a = 2 * Math.PI * i / g.length;
+      out.set(c, { at: [c.lat + (r * Math.cos(a)) / 111320, c.lng + (r * Math.sin(a)) / (111320 * Math.cos(c.lat * Math.PI / 180))], shared: g.length });
+    });
+  }
+  return out;
+})();
+
 function redrawClientLayers() {
   affectedLayer.clearLayers();
   clientLayer.clearLayers();
@@ -406,8 +430,9 @@ function redrawClientLayers() {
         if (state === 'definite') visibleDefinite++; else visiblePossible++;
       }
     }
-    const m = L.marker([c.lat, c.lng], { icon: clientIcon(state, !!c.pin), title: c.name + (c.pin ? ' (approximate pin)' : '') })
-                .bindPopup(buildClientPopup(c, a), popupOptions())
+    const fan = FAN.get(c);
+    const m = L.marker(fan ? fan.at : [c.lat, c.lng], { icon: clientIcon(state, !!c.pin), title: c.name + (c.pin ? ' (approximate pin)' : '') })
+                .bindPopup(buildClientPopup(c, a, fan ? fan.shared : 1), popupOptions())
                 .addTo(layer);
     if (c.client_id) markersByClientId.set(c.client_id, { marker: m, layer, client: c, affected: a });
   }
@@ -481,7 +506,7 @@ function focusClientFromUrl() {
   let marker = entry.marker;
   if (entry.layer !== affectedLayer) {
     marker = L.marker(entry.marker.getLatLng(), { icon: clientIcon('unaffected', !!entry.client.pin), title: entry.client.name })
-      .bindPopup(buildClientPopup(entry.client, entry.affected), popupOptions())
+      .bindPopup(buildClientPopup(entry.client, entry.affected, (FAN.get(entry.client) || {}).shared || 1), popupOptions())
       .addTo(focusLayer);
     showFocusNote(entry.affected
       ? entry.client.name + ' has a planned outage outside the current duration or date filter. Shown as a grey pin.'

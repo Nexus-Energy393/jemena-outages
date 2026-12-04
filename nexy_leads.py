@@ -203,7 +203,11 @@ def prepare_opportunities(affected, min_hours, max_days_ahead=None, map_base_url
             if _weak_street_match(o, street_near_m):
                 skipped_weak += 1
                 continue
-            if not o.get("_soft"):
+            # A site on an approximate pin (`_approx`, soft) raises nothing and
+            # closes nothing on its own, but a cancelled outage is a fact about
+            # the outage, not the pin: it still closes any lead the site has.
+            cancelled_approx = bool(o.get("_approx")) and (o.get("status") or "").lower() == "cancelled"
+            if not o.get("_soft") or cancelled_approx:
                 groups.setdefault(_incident_key(o), []).append((o, False))
 
         client_min = client.get("min_outage_hours")

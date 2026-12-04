@@ -557,6 +557,32 @@ class Ladder(unittest.TestCase):
         self.assertIn("centre of Lower Plenty", cache[CW_KEY]["matched"])
         self.assertEqual(stats["suburb"], 1)
 
+    def test_a_search_that_could_not_be_made_is_not_a_no(self):
+        # The old ladder wrote a site off as "unlocated" when the search timed out.
+        self.osm_mock.side_effect = scrape.OsmUnavailable("timeout")
+        cache = {CW_KEY: dict(OLD_PADDOCK)}
+        stats = self.locate(cache, FakeVicmap({}))
+        self.assertEqual((cache[CW_KEY]["pending"], cache[CW_KEY]["lat"]), ("osm", OLD_PADDOCK["lat"]))
+        self.assertEqual((stats["deferred"], stats["suburb"], stats["unlocated"]), (1, 0, 0))
+
+    def test_a_dead_search_is_given_up_on_for_the_run(self):
+        self.osm_mock.side_effect = scrape.OsmUnavailable("timeout")
+        clients = [{**CW, "name": f"Shop {i}"} for i in range(8)]
+        cache = {}
+        scrape.locate_sites([(c, scrape._client_cache_key(c)) for c in clients], cache, AREAS, vicmap=FakeVicmap({}))
+        self.assertEqual(self.osm_mock.call_count, 3)                 # three in a row, then stop asking
+        self.assertTrue(all(v.get("pending") == "osm" for v in cache.values()))
+
+    def test_a_business_found_by_name_must_be_on_the_road_the_address_names(self):
+        site = lower_plenty("Main Road")                              # street known, number not
+        on_main = {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "chemist", "name": "Chemist Warehouse",
+                   "address": {"road": "Main Road", "suburb": "Lower Plenty", "postcode": "3093"}}
+        elsewhere = {**on_main, "address": {"road": "Para Road", "suburb": "Lower Plenty", "postcode": "3093"}}
+        self.assertEqual(scrape._classify_nominatim(on_main, site, by_name=True)["geocoded"], "address")
+        self.assertIsNone(scrape._classify_nominatim(elsewhere, site, by_name=True))
+        # with no road in the address at all, the named premises is all there is to go on
+        self.assertIsNotNone(scrape._classify_nominatim(elsewhere, lower_plenty("Shop 2, Plaza"), by_name=True))
+
     def test_a_hit_in_the_wrong_part_of_the_state_is_refused(self):
         site = lower_plenty()
         hit = {"lat": "-38.15", "lon": "144.36", "class": "shop", "type": "chemist", "address": {"postcode": "3220"}}
@@ -658,6 +684,22 @@ class PinPrecision(unittest.TestCase):
         # and once the lead is closed the site drops off the affected list
         self.assertEqual(verify.strip_rejected(rows), [])
 
+    def test_a_corrected_pin_just_outside_the_boundary_is_left_to_ausnets_street_search(self):
+        was = {"lat": -37.7388437, "lng": 145.116224, "at": "2026-12-04"}
+        near = (-37.7328, 145.115)                                        # about 130 m north of the boundary
+        rows = match(client(*near, was=was))
+        rec = rows[0]["possible"][0]
+        self.assertTrue(rec["_needs_street"] and rec["_moved"])
+        self.assertNotIn("_rejected", rec)
+        self.assertTrue(100 < rec["_distance_m"] <= scrape.KEEP_LEAD_METRES)
+
+    def test_a_cancelled_outage_still_closes_the_lead_of_a_site_on_an_approximate_pin(self):
+        rows = match(client(-37.7388437, 145.116224, "suburb-fallback"))
+        rows[0]["possible"][0]["status"] = "Cancelled"
+        opps = nexy_leads.prepare_opportunities(rows, 6.0, None)
+        self.assertEqual(len(opps), 1)
+        self.assertTrue(opps[0]["_cancelled_only"])
+
     def test_a_corrected_pin_still_inside_the_zone_withdraws_nothing(self):
         was = {"lat": -37.7388437, "lng": 145.116224, "at": "2026-12-04"}
         rows = match(client(-37.740, 145.115, was=was))
@@ -715,6 +757,33 @@ class VerifyWithTheRegister(unittest.TestCase):
         self.assertTrue(rows[0]["possible"][0]["_moved"])
         self.assertEqual(stats["rejected"], 0)
 
+    def near_boundary(self, **extra):
+        was = {"lat": -37.7388437, "lng": 145.116224, "at": "2026-12-04"}
+        return match(client(-37.7328, 145.115, was=was, **extra))            # corrected pin, 130 m outside
+
+    def test_a_lead_survives_a_corrected_pin_when_ausnet_lists_the_street(self):
+        rows = self.near_boundary(address="45 Main Road", road="Main Road")
+        self.run_verify(rows, {"MAIN ROAD|LOWER PLENTY": ["INCD-139645-W"]})
+        self.assertEqual(rows[0]["definite"], [])                            # kept alive, never promoted
+        rec = rows[0]["possible"][0]
+        self.assertEqual(rec["_verified"], "street")
+        self.assertIn("outside the boundary", rec["street"])
+        self.assertNotIn("_rejected", rec)
+        self.assertFalse(nexy_leads.prepare_opportunities(rows, 6.0, None)[0]["_retraction"])
+
+    def test_and_is_closed_when_ausnet_does_not_list_it_or_there_is_no_street_to_ask(self):
+        rows = self.near_boundary(address="45 Main Road", road="Main Road")
+        self.run_verify(rows, {"MAIN ROAD|LOWER PLENTY": ["INCD-OTHER"]})
+        self.assertTrue(nexy_leads.prepare_opportunities(rows, 6.0, None)[0]["_retraction"])
+        rows = self.near_boundary(address="Cnr Main Rd & Para Rd")
+        self.run_verify(rows)
+        self.assertTrue(nexy_leads.prepare_opportunities(rows, 6.0, None)[0]["_retraction"])
+
+    def test_a_failed_street_search_closes_nothing(self):
+        rows = self.near_boundary(address="45 Main Road", road="Main Road")
+        self.run_verify(rows, {"MAIN ROAD|LOWER PLENTY": None})
+        self.assertNotIn("_rejected", rows[0]["possible"][0])
+
     def test_which_street_is_asked_about(self):
         self.assertEqual(verify.site_street({"address": "12 Main Road"}), "Main Road")
         self.assertEqual(verify.site_street({"address": "Retail 1 45 to 49 Main Road", "road": "Main Road"}), "Main Road")
@@ -733,9 +802,10 @@ class SharedBuildings(unittest.TestCase):
         kept = scrape.dedupe_clients([self.crm("Chemist Warehouse - Lower Plenty", "a"), self.crm("Priceline Lower Plenty", "b")])
         self.assertEqual(len(kept), 2)
 
-    def test_the_same_site_entered_twice_in_the_crm_is_still_one(self):
+    def test_two_crm_records_for_one_store_each_stay(self):
+        # Which duplicate to keep is the CRM's call; dropping one here would orphan its lead.
         kept = scrape.dedupe_clients([self.crm("7-Eleven - Yallambie", "a"), self.crm("7-Eleven Yallambie", "b")])
-        self.assertEqual(len(kept), 1)
+        self.assertEqual(len(kept), 2)
 
     def test_an_osm_copy_of_a_crm_site_still_folds_into_it(self):
         osm = {"name": "ALDI Lower Plenty", "brand": "ALDI", "source": "osm", "category": "Aldi", **self.AT}
