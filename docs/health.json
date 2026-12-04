@@ -1,14 +1,14 @@
 {
-  "extracted": "Fri 04 Dec 2026, 08:05 AM Melbourne time",
+  "extracted": "Fri 04 Dec 2026, 12:17 PM Melbourne time",
   "sources": {
     "jemena-map-feed": {
       "ok": true,
-      "count": 1,
+      "count": 11,
       "detail": ""
     },
     "jemena-planned-table": {
       "ok": true,
-      "count": 298,
+      "count": 330,
       "detail": ""
     },
     "ausnet": {
@@ -18,25 +18,40 @@
     },
     "citipower-powercor-united-energy": {
       "ok": true,
-      "count": 3,
+      "count": 4,
       "detail": "live outages only, none in advance"
+    },
+    "vicmap": {
+      "ok": true,
+      "count": 0,
+      "detail": "0 queries, 0 failed"
     }
   },
   "verify": {
-    "confirmed": 49,
-    "kept": 57,
-    "demoted": 18,
-    "rejected": 350,
-    "lookups": 46,
+    "confirmed": 38,
+    "kept": 24,
+    "demoted": 4,
+    "rejected": 326,
+    "lookups": 39,
     "lookup_errors": 0
   },
+  "pins": {
+    "watched": 3503,
+    "onMap": 3454,
+    "address": 3189,
+    "street": 199,
+    "suburb": 66
+  },
   "leads": {
-    "created": 11,
-    "updated": 324,
-    "cancelled": 5,
-    "retracted": 0,
-    "skipped": 9,
+    "created": 340,
+    "updated": 27,
+    "cancelled": 0,
+    "retracted": 385,
+    "skipped": 0,
     "errors": 0,
+    "held_new": 0,
+    "held_closures": 0,
+    "holding": true,
     "configured": true
   }
 }
