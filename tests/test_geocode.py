@@ -588,6 +588,14 @@ class Ladder(unittest.TestCase):
         self.assertEqual((cache[CW_KEY]["pending"], cache[CW_KEY]["lat"]), ("osm", OLD_PADDOCK["lat"]))
         self.assertEqual((stats["deferred"], stats["suburb"], stats["unlocated"]), (1, 0, 0))
 
+    def test_an_answer_that_cannot_be_read_does_not_stop_the_run(self):
+        self.osm_mock.return_value = ["not", "a", "hit"]
+        cache = {CW_KEY: dict(OLD_PADDOCK)}
+        with mock.patch.object(scrape, "_classify_nominatim", side_effect=AttributeError("boom")):
+            stats = self.locate(cache, FakeVicmap({}))
+        self.assertEqual((cache[CW_KEY]["pending"], cache[CW_KEY]["lat"]), ("osm", OLD_PADDOCK["lat"]))
+        self.assertEqual(stats["deferred"], 1)
+
     def test_a_dead_search_is_given_up_on_for_the_run(self):
         self.osm_mock.side_effect = scrape.OsmUnavailable("timeout")
         clients = [{**CW, "name": f"Shop {i}"} for i in range(8)]
@@ -619,6 +627,25 @@ class Ladder(unittest.TestCase):
         self.assertIsNotNone(scrape._classify_nominatim(hit("Chemist Warehouse", "Viewbank", "3093"), site, "name"))
         # a nameless hit was not found by name
         self.assertIsNone(scrape._classify_nominatim(hit(""), site, "name"))
+
+    def test_two_stores_of_the_brand_in_the_suburb_is_a_choice_not_an_answer(self):
+        # "Liquorland Ringwood", address "Ringwood, 3134": one run found the Seymour
+        # Street store, the next the Maroondah Highway one.
+        site = lower_plenty("Lower Plenty, 3093")
+        store = lambda lat, road: {"lat": str(lat), "lon": "145.1110", "class": "shop", "type": "chemist",  # noqa: E731
+                                   "name": "Chemist Warehouse", "address": {"road": road, "suburb": "Lower Plenty", "postcode": "3093"}}
+        one = scrape._one_of_several([store(-37.7282, "Main Road")], site)
+        self.assertEqual(one["geocoded"], "address")
+        # the same shop mapped twice (a point and a building outline) is still one shop
+        twice = scrape._one_of_several([store(-37.7282, "Main Road"), store(-37.7283, "Main Road")], site)
+        self.assertEqual(twice["geocoded"], "address")
+        two = scrape._one_of_several([store(-37.7282, "Main Road"), store(-37.7400, "Para Road")], site)
+        self.assertEqual((two["geocoded"], two["via"]), ("street", "osm-street"))
+        self.assertIn("one of 2 in the suburb", two["matched"])
+        # a second store that is not in this suburb does not make a choice
+        far = {**store(-37.7400, "Para Road"), "address": {"road": "Para Road", "suburb": "Montmorency", "postcode": "3094"}}
+        self.assertEqual(scrape._one_of_several([store(-37.7282, "Main Road"), far], site)["geocoded"], "address")
+        self.assertIsNone(scrape._one_of_several([], site))
 
     def test_a_name_hit_for_an_address_nobody_could_read_is_only_approximate(self):
         site = lower_plenty("36 to 38 Eaton Mall")                    # a numbered address the parser cannot place

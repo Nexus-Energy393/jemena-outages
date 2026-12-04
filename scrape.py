@@ -769,11 +769,12 @@ class OsmUnavailable(RuntimeError):
     """The OpenStreetMap search did not answer. Not the same as "no match"."""
 
 
-def nominatim(query: str, retries=2, details: bool = False, strict: bool = False):
-    """One search. Returns the top hit or None. With strict=True a search that
-    could not be made raises OsmUnavailable, so the caller can tell "nothing
-    there" from "could not ask" and not write a site off on a network blip."""
-    params = {"q": query, "format": "json", "limit": 1, "countrycodes": "au"}
+def nominatim(query: str, retries=2, details: bool = False, strict: bool = False, limit: int = 1):
+    """One search. Returns the top hit or None (with limit > 1: the list of
+    hits, possibly empty). With strict=True a search that could not be made
+    raises OsmUnavailable, so the caller can tell "nothing there" from "could
+    not ask" and not write a site off on a network blip."""
+    params = {"q": query, "format": "json", "limit": max(1, int(limit)), "countrycodes": "au"}
     if details:
         params["addressdetails"] = 1
     for attempt in range(retries + 1):
@@ -787,13 +788,15 @@ def nominatim(query: str, retries=2, details: bool = False, strict: bool = False
             r.raise_for_status()
             j = r.json()
             time.sleep(1.2)
+            if limit > 1:
+                return list(j or [])
             return j[0] if j else None
         except Exception as e:
             print(f"[nominatim] {query!r} attempt {attempt+1} failed: {e}", flush=True)
             time.sleep(2)
     if strict:
         raise OsmUnavailable(query)
-    return None
+    return [] if limit > 1 else None
 
 
 UNLOCATED_RETRY_DAYS = 7
@@ -1084,6 +1087,29 @@ def _site_brand(site) -> str:
     return re.sub(r"\s+", " ", name).strip(" -,")
 
 
+NAME_SEARCH_HITS = 6           # enough to see whether a business has a second store nearby
+SAME_STORE_M = 150             # two hits closer than this are the same premises, mapped twice
+
+
+def _one_of_several(hits: list, site) -> dict | None:
+    """A business searched for by name. One store that fits is the store. Two
+    that fit (Ringwood has two Liquorlands, and the CRM address just says
+    "Ringwood") is a suburb with a choice in it: the first is kept as an
+    approximate pin, flagged, and the CRM address is what needs fixing."""
+    hits = [hits] if isinstance(hits, dict) else list(hits or [])
+    good = [r for r in (_classify_nominatim(h, site, "name") for h in hits) if r]
+    firm = [r for r in good if r["geocoded"] == "address"]
+    if not firm:
+        return good[0] if good else None
+    first = firm[0]
+    others = [r for r in firm[1:] if haversine_m(first["lat"], first["lng"], r["lat"], r["lng"]) > SAME_STORE_M]
+    if not others:
+        return first
+    road = " on that road" if (site.parsed.road or site.parsed.cross) else ""
+    return geo.make_result(first["lat"], first["lng"], "street", "osm-street",
+                           f"{first['matched']} (one of {len(others) + 1} in the suburb{road}; the address in the CRM does not say which)")
+
+
 def _osm_queries(site) -> list:
     """The searches worth making for one site: [(text, mode)], best first."""
     p = site.parsed
@@ -1119,7 +1145,10 @@ def nominatim_locate(site, budget: list) -> dict | None:
             break
         budget[0] -= 1
         print(f"[geocode-osm] {site.name}: {q}", flush=True)
-        res = _classify_nominatim(nominatim(q, retries=1, details=True, strict=True) or {}, site, mode)
+        if mode == "name":
+            res = _one_of_several(nominatim(q, retries=1, details=True, strict=True, limit=NAME_SEARCH_HITS) or [], site)
+        else:
+            res = _classify_nominatim(nominatim(q, retries=1, details=True, strict=True) or {}, site, mode)
         if res and res["geocoded"] == "address":
             return res
         best = best or res
@@ -1208,6 +1237,11 @@ def locate_sites(pending: list, cache: dict, areas=None, vicmap=None, time_budge
                     if osm_misses == 3:
                         print("::warning::OpenStreetMap search is not answering; the remaining sites keep "
                               "the pin they have and are tried again next run", flush=True)
+                except Exception as e:  # noqa: BLE001
+                    # One answer we could not make sense of must not take the map
+                    # down. The site keeps the pin it has and is asked about again.
+                    print(f"::warning::OpenStreetMap lookup for {client.get('name')!r} could not be read ({type(e).__name__}: {e}); "
+                          "the site keeps its pin and is tried again next run", flush=True)
             if not asked_osm:
                 # Out of lookups, or the search is down. Park what we have: a
                 # site is never written off as "not found" without being asked about.
