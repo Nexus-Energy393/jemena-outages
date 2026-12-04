@@ -1615,10 +1615,22 @@ def _names_match(a, b, exact: bool = False) -> bool:
 
 
 # A CRM site is pinned on its address point; the OpenStreetMap row for the same
-# shop sits on the shop. On a big site (Dan Murphy's, Bunnings) those are more
-# than 50 m apart, so a row of exactly the same name is still the same store
-# out to here.
+# shop sits on the shop. On a big site (Bunnings, a McDonald's with a car park,
+# a Coles inside a centre) those are more than 50 m apart, so a row whose name
+# matches is still the same store out to here (129 rows, sample checked by eye).
 BRAND_FOLD_M = 120
+# ...unless one of the two names adds a word that makes it a different business
+# of the same brand: the Coles Express in the car park is not the Coles.
+_OTHER_BUSINESS = {"COLES": {"EXPRESS", "LOCAL"}, "WOOLWORTHS": {"METRO", "PETROL"}, "KMART": {"TYRE", "AUTO"},
+                   "COSTCO": {"FUEL"}}
+
+
+def _same_brand_nearby(a, b) -> bool:
+    """A CRM site and an OpenStreetMap row a little further apart than 50 m."""
+    if not _names_match(a, b):
+        return False
+    wa, wb = set(_store_words(a)), set(_store_words(b))
+    return not ((wa ^ wb) & _OTHER_BUSINESS.get(_store_words(a)[0], set()))
 
 
 def _same_store(a, b) -> bool:
@@ -1694,7 +1706,8 @@ def dedupe_clients(clients, location_tolerance_m=50):
             d = haversine_m(clat, clng, k["lat"], k["lng"])
             # A CRM site and an OpenStreetMap row of the very same name, a little further apart.
             if (location_tolerance_m < d <= BRAND_FOLD_M and bool(c.get("crm_org_id")) != bool(k.get("crm_org_id"))
-                    and _names_match(c, k, exact=True)):
+                    and k.get("geocoded", "address") == "address" and c.get("geocoded", "address") == "address"
+                    and _same_brand_nearby(c, k)):
                 is_dup = True
                 break
             if d <= location_tolerance_m:

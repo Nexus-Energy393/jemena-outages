@@ -993,15 +993,21 @@ class SharedBuildings(unittest.TestCase):
         other = {"name": "KFC Preston", "brand": "KFC", "source": "osm", "category": "KFC", **self.AT}
         self.assertEqual(len(scrape.dedupe_clients([other, crm])), 2)
 
-    def test_an_osm_copy_of_the_very_same_name_folds_a_little_further_out(self):
+    def test_an_osm_copy_of_the_same_brand_folds_a_little_further_out(self):
         crm = {**self.crm("Dan Murphy's BORONIA", "a", "Liquor"), "suburb": "BORONIA"}
         far = {"lat": self.AT["lat"] + 0.0008, "lng": self.AT["lng"]}                 # about 90 m north
         same = {"name": "Dan Murphy's Boronia", "brand": "Dan Murphy's", "source": "osm", "category": "Dan Murphy's", **far}
         self.assertEqual([k["source"] for k in scrape.dedupe_clients([same, crm])], ["user"])
-        # ...but only the very same name: a Coles Express in the car park is not the Coles
+        shell = self.crm("Shell Reddy Express Officer", "c", "Fuel")
+        row = {"name": "Shell", "brand": "Shell", "source": "osm", "category": "Shell", **far}
+        self.assertEqual([k["source"] for k in scrape.dedupe_clients([row, shell])], ["user"])
+        # ...but a Coles Express in the car park is not the Coles
         coles = self.crm("Coles Express", "b", "Fuel")
         market = {"name": "Coles", "brand": "Coles", "source": "osm", "category": "Coles", **far}
         self.assertEqual(len(scrape.dedupe_clients([market, coles])), 2)
+        # and a CRM site known only to the street is not near anything for sure
+        loose = {**shell, "geocoded": "street"}
+        self.assertEqual(len(scrape.dedupe_clients([row, loose])), 2)
         # and never two OpenStreetMap rows on their own
         twin = {**same, "lat": self.AT["lat"]}
         self.assertEqual(len(scrape.dedupe_clients([same, twin])), 2)
