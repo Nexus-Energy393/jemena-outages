@@ -319,6 +319,15 @@ class RoadNetwork(unittest.TestCase):
         self.assertEqual((res["geocoded"], res["road"]), ("street", "Fulham Road"))
         self.assertIn(round(res["lng"], 3), (145.150, 145.160))  # a vertex of the road itself
 
+    def test_another_name_must_cover_the_road_through_the_suburb_to_count(self):
+        site = self.site("1787 Hume Highway")
+        hume = [seg("HUME", "HIGHWAY", "KEYSBOROUGH", i, i + 1, [(-38.0, 145.15), (-38.0, 145.16)], alias="SYDNEY") for i in range(5)]
+        lane = seg("HUME", "HIGHWAY", "KEYSBOROUGH", 9, 10, [(-38.0, 145.16), (-38.0, 145.17)], alias="SERVICE")
+        self.assertEqual(geocode.colisted_names(site, site.parsed.road, hume + [lane]), [("SYDNEY", "ROAD")])
+        # one segment out of six is a slip lane, not the road's other name
+        self.assertEqual(geocode.colisted_names(site, site.parsed.road, [lane] + [
+            seg("HUME", "HIGHWAY", "KEYSBOROUGH", i, i + 1, [(-38.0, 145.15), (-38.0, 145.16)]) for i in range(5)]), [])
+
     def test_a_mall_of_the_same_name_is_not_the_street(self):
         mall = seg("FULHAM", "MALL", "KEYSBOROUGH", 1, 2, [(-38.0, 145.15), (-38.0, 145.16)])
         self.assertIsNone(geocode.resolve_from_road_rows(self.site("Fulham Street"), [mall]))
@@ -375,33 +384,35 @@ class GeocoderFlow(unittest.TestCase):
 
     def test_an_address_on_a_road_the_register_files_under_another_name(self):
         # Cranbourne Park SC: "125 High St". The register has 125 South Gippsland Highway.
-        hwy = seg("SOUTH GIPPSLAND", "HIGHWAY", "CRANBOURNE", 1, 2, [(-38.10, 145.283), (-38.11, 145.283)])
-        hwy["attributes"].update({"road_name_1": "HIGH", "road_type_1": "STREET"})
+        hwy = seg("SOUTH GIPPSLAND", "HIGHWAY", "CRANBOURNE", 1, 2, [(-38.10, 145.283), (-38.105, 145.283)])
+        hwy2 = seg("SOUTH GIPPSLAND", "HIGHWAY", "CRANBOURNE", 2, 3, [(-38.105, 145.283), (-38.11, 145.283)])
+        for h in (hwy, hwy2):
+            h["attributes"].update({"road_name_1": "HIGH", "road_type_1": "STREET"})
         point = addr(125, None, "SOUTH GIPPSLAND", "HIGHWAY", "CRANBOURNE", "3977", -38.10772, 145.28285)
 
         def fetch(layer, where, fields, box, geometry=True, distinct=False):
             if layer == "road":
-                return [hwy]
+                return [hwy, hwy2]
             return [point] if "'SOUTH GIPPSLAND'" in where else []
 
         site = Site.build("k", "Kmart Cranbourne", "Cranbourne Park SC, 125 High St", "Cranbourne", "3977", AREAS)
         res, _ = VicmapGeocoder(fetch=fetch, workers=1, log=lambda m: None).resolve([site])
         self.assertEqual((res["k"]["geocoded"], res["k"]["via"]), ("address", "vicmap-address"))
         self.assertIn("125 SOUTH GIPPSLAND HIGHWAY", res["k"]["matched"])
-        self.assertIn("High Street is South Gippsland Highway in the register", res["k"]["matched"])
+        self.assertIn("High Street is South Gippsland Highway in the address register", res["k"]["matched"])
 
     def test_a_side_street_that_shares_a_highways_name_does_not_rename_the_highway(self):
         # Chadstone SC, 1341 Dandenong Rd. The road network lists Dandenong Road
         # as an alias on Atkinson Street (a slip lane); an early version took
         # that as "Dandenong Road is Atkinson Street" and moved eight shops.
-        main = seg("DANDENONG", "ROAD", "KEYSBOROUGH", 1, 2, [(-38.0, 145.15), (-38.0, 145.16)])
-        slip = seg("ATKINSON", "STREET", "KEYSBOROUGH", 2, 3, [(-38.0, 145.16), (-38.001, 145.16)], alias="DANDENONG")
+        main = [seg("DANDENONG", "ROAD", "KEYSBOROUGH", i, i + 1, [(-38.0, 145.15 + i * 0.002), (-38.0, 145.152 + i * 0.002)]) for i in range(4)]
+        slip = seg("ATKINSON", "STREET", "KEYSBOROUGH", 12, 13, [(-38.0, 145.16), (-38.001, 145.16)], alias="DANDENONG")
         asked_for = []
 
         def fetch(layer, where, fields, box, geometry=True, distinct=False):
             asked_for.append(where)
             if layer == "road":
-                return [main, slip]
+                return main + [slip]
             return [addr(1501, 1505, "DANDENONG", "ROAD", "OAKLEIGH", "3166", -38.02, 145.19)] if not distinct else []
 
         site = Site.build("k", "Coles Chadstone", "1341 Dandenong Road", "Keysborough", "3173", AREAS)

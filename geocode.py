@@ -508,10 +508,7 @@ def _segments_for(site: Site, road: Road | None, rows: list[dict]) -> list[dict]
                         a.get("left_locality") or a.get("right_locality") or "")
         if not any(types_compatible(road.type, n[1]) or (not n[1] and n[0] == road.name) for n in hit):
             continue                                    # Britannia MALL is not Britannia Street
-        # The name the register files the road under, when the address used a
-        # local one: Cranbourne's "High Street" is South Gippsland Highway.
-        official = (a.get("road_name"), a.get("road_type") or "") if a.get("road_name") not in variants else None
-        segs.append({"from": a.get("from_ufi"), "to": a.get("to_ufi"), "official": official,
+        segs.append({"from": a.get("from_ufi"), "to": a.get("to_ufi"),
                      "pts": [(y, x) for path in paths for x, y in path],
                      "type_ok": not road.type or any(n[1] == road.type for n in hit),
                      "suffix_ok": not road.suffix or any(n[2] == road.suffix for n in hit),
@@ -522,6 +519,33 @@ def _segments_for(site: Site, road: Road | None, rows: list[dict]) -> list[dict]
     for test in ("type_ok", "suffix_ok"):
         segs = [s for s in segs if s[test]] or segs
     return segs
+
+
+def colisted_names(site: Site, road: Road | None, rows: list[dict]) -> list[tuple[str, str]]:
+    """Other names the road network gives the stated road through the stated
+    suburb, most used first: Hume Highway is Sydney Road through Campbellfield,
+    Cranbourne's High Street is South Gippsland Highway. Only a name carried by
+    at least half of the road's segments here counts. A highway's segments
+    also list every slip lane and side street that touches it, and those
+    (one segment each) must never be taken for the road itself."""
+    if not road or not site.localities:
+        return []
+    variants = set(road.name_variants())
+    total, others = 0, Counter()
+    for f in rows:
+        a = f.get("attributes") or {}
+        if not ({a.get("left_locality"), a.get("right_locality")} & set(site.localities)):
+            continue
+        names = [(a.get("road_name"), a.get("road_type") or ""), (a.get("road_name_1"), a.get("road_type_1") or ""),
+                 (a.get("road_name_2"), a.get("road_type_2") or "")]
+        names = [n for n in names if n[0]]
+        if not any(n[0] in variants and (types_compatible(road.type, n[1]) or (not n[1] and n[0] == road.name)) for n in names):
+            continue
+        total += 1
+        for n in names:
+            if n[0] not in variants:
+                others[n] += 1
+    return [n for n, c in others.most_common(2) if c >= 2 and c * 2 >= total]
 
 
 def _road_midpoint(segs: list[dict]) -> tuple[float, float]:
@@ -638,8 +662,7 @@ class VicmapGeocoder:
         self.queries = 0
         self.errors = 0
         self.failed: set[str] = set()     # sites a query failed for: never "asked and not found"
-        self._official: dict[str, tuple[str, str]] = {}   # site -> the register's name for its road
-        self._addressed: set[str] = set()                 # sites whose stated road has addresses of its own
+        self._other_names: dict[str, list] = {}           # site -> other names its road goes by locally
         self._session = requests.Session()
 
     def _fetch(self, layer: str, where: str, fields: str, box: list, geometry: bool = True, distinct: bool = False):
@@ -700,11 +723,8 @@ class VicmapGeocoder:
         for batch, rows in outcome:
             if rows is None:
                 continue
-            names = {(f.get("attributes") or {}).get("road_name") for f in rows}
             for s in batch:
                 asked.add(s.key)
-                if names & {v for _, road in _site_targets(s) for v in road.name_variants()}:
-                    self._addressed.add(s.key)
                 res = resolve_from_address_rows(s, rows)
                 if res and (s.key not in results or res["geocoded"] == "address"):
                     results[s.key] = res
@@ -718,11 +738,8 @@ class VicmapGeocoder:
                 continue
             for s in batch:
                 asked.add(s.key)
-                if s.parsed.kind == "address":
-                    local = [g for g in _segments_for(s, s.parsed.road, rows) if g["local"]]
-                    aliases = [g["official"] for g in local if g["official"]]
-                    if aliases and len(aliases) == len(local):      # never the road's own name here
-                        self._official[s.key] = Counter(aliases).most_common(1)[0][0]
+                if s.parsed.kind == "address" and s.key not in self._other_names:
+                    self._other_names[s.key] = colisted_names(s, s.parsed.road, rows)
                 res = resolve_from_road_rows(s, rows)
                 if not res:
                     continue
@@ -732,34 +749,33 @@ class VicmapGeocoder:
                 if have is None or (res["geocoded"] == "address" and have["geocoded"] != "address"):
                     results[s.key] = res
 
-    def _official_name_pass(self, sites: list[Site], results: dict) -> None:
-        """A numbered address on a road the register files under another name:
-        Cranbourne Park is "125 High St", and Cranbourne's High Street is South
-        Gippsland Highway in the register. Tried only when the stated name has
-        no addresses of its own here and the road network knows it purely as
-        an alias in the stated suburb; believed only for the exact number, in
-        the stated suburb. (A highway's alias list also names every slip lane
-        and side street that touches it, so anything looser pins sites on
-        the wrong road.)"""
-        todo = []
-        for s in self._open(sites, results):
-            official = self._official.get(s.key)
-            if not official or not _site_targets(s) or s.key in self._addressed:
-                continue
-            clone = copy.copy(s)
-            clone.parsed = copy.copy(s.parsed)
-            clone.parsed.road = Road(official[0], official[1], "")
-            clone.parsed.alt, clone.strict_local, clone.notes = [], True, []
-            todo.append((s, clone))
-        if not todo:
-            return
-        found: dict[str, dict] = {}
-        self._address_pass([c for _, c in todo], found, set())
-        for s, clone in todo:
-            res = found.get(s.key)
-            if res and res["geocoded"] == "address" and res["via"] == "vicmap-address":
-                res["matched"] += f" ({s.parsed.road.label()} is {clone.parsed.road.label()} in the register)"
-                results[s.key] = res
+    def _other_name_pass(self, sites: list[Site], results: dict) -> None:
+        """A numbered address on a road the address register files under
+        another name. Cranbourne Park is "125 High St", and the register has
+        125 South Gippsland Highway; the Mitcham Hotel is "556 Maroondah Hwy",
+        and the register has 556-572 Whitehorse Road. The road network knows
+        both names (colisted_names), so the number is asked for under the
+        other one, and believed only in the stated suburb."""
+        for attempt in (0, 1):
+            todo = []
+            for s in self._open(sites, results):
+                names = self._other_names.get(s.key) or []
+                if len(names) <= attempt or not _site_targets(s):
+                    continue
+                clone = copy.copy(s)
+                clone.parsed = copy.copy(s.parsed)
+                clone.parsed.road = Road(names[attempt][0], names[attempt][1], "")
+                clone.parsed.alt, clone.strict_local, clone.notes = [], True, []
+                todo.append((s, clone))
+            if not todo:
+                return
+            found: dict[str, dict] = {}
+            self._address_pass([c for _, c in todo], found, set())
+            for s, clone in todo:
+                res = found.get(s.key)
+                if res and res["geocoded"] == "address":
+                    res["matched"] += f" ({s.parsed.road.label()} is {clone.parsed.road.label()} in the address register)"
+                    results[s.key] = res
 
     def _fuzzy_pass(self, sites: list[Site], results: dict) -> list[Site]:
         """Sites still not placed at their address: check each road name against
@@ -795,12 +811,12 @@ class VicmapGeocoder:
     def _round(self, sites: list[Site], results: dict, asked: set) -> None:
         self._address_pass(sites, results, asked)
         self._road_pass(sites, results, asked)
-        self._official_name_pass(sites, results)
+        self._other_name_pass(sites, results)
         fixed = self._fuzzy_pass(sites, results)
         if fixed:
             self._address_pass(fixed, results, asked)
             self._road_pass(fixed, results, asked)
-            self._official_name_pass(fixed, results)
+            self._other_name_pass(fixed, results)
 
     def resolve(self, sites: list[Site]) -> tuple[dict, set]:
         """Returns ({site.key: result}, asked). `asked` holds the keys Vicmap
