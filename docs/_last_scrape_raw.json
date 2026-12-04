@@ -222,750 +222,9 @@
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
     "FeedReceivedTime": "2026-12-01T03:04:28.039Z",
     "History": null
-  },
-  {
-    "PlannedStartTime": "2026-12-03T07:30:00",
-    "PlannedEndTime": "2026-12-03T17:30:00",
-    "EventId": "J.26.0151330",
-    "Type": "Planned",
-    "Status": "Complete",
-    "Cause": "Essential Maintenance",
-    "StartTime": "2026-12-03T09:08:46",
-    "RestorationTime": "2026-12-03T12:41:51",
-    "ImpactedCustomers": 2,
-    "LocationGeoJson": null,
-    "Location": null,
-    "ImpactedSuburbs": [],
-    "ImpactedAreaGeoJson": null,
-    "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
-    "FeedReceivedTime": "2026-12-03T02:14:34.612Z",
-    "History": [
-      {
-        "ImpactedSuburbs": [
-          {
-            "SuburbName": "SPOTSWOOD",
-            "PostCode": 3015,
-            "Streets": [
-              "MARY ST"
-            ]
-          }
-        ],
-        "ImpactedAreaGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 2,
-            "eventId": "J.26.0151330",
-            "startTime": "2026-12-03T09:08:46",
-            "restoreTime": "2026-12-03T12:41:51",
-            "suburbs": [
-              {
-                "suburbName": "SPOTSWOOD",
-                "postcode": 3015,
-                "streets": [
-                  "MARY ST"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Polygon",
-            "coordinates": [
-              [
-                [
-                  144.8766053797771,
-                  -37.82813604591622
-                ],
-                [
-                  144.87655370519303,
-                  -37.82809450049723
-                ],
-                [
-                  144.8765233198238,
-                  -37.82804143524845
-                ],
-                [
-                  144.87638214568074,
-                  -37.8276026279281
-                ],
-                [
-                  144.87638588203353,
-                  -37.827510427469335
-                ],
-                [
-                  144.87642348974467,
-                  -37.827456062500325
-                ],
-                [
-                  144.87648366686497,
-                  -37.82741632987074
-                ],
-                [
-                  144.87710068842992,
-                  -37.82714777041299
-                ],
-                [
-                  144.87717964412738,
-                  -37.827139689581074
-                ],
-                [
-                  144.8808916430116,
-                  -37.827319443467665
-                ],
-                [
-                  144.8814610965954,
-                  -37.82738426467917
-                ],
-                [
-                  144.8815751100754,
-                  -37.82742771440822
-                ],
-                [
-                  144.88162406484287,
-                  -37.82748272261696
-                ],
-                [
-                  144.8821204749196,
-                  -37.82838665381947
-                ],
-                [
-                  144.8821376699396,
-                  -37.82844553400393
-                ],
-                [
-                  144.88204921308443,
-                  -37.828966839255834
-                ],
-                [
-                  144.88201730746826,
-                  -37.829034401632974
-                ],
-                [
-                  144.8810352125008,
-                  -37.82980271064229
-                ],
-                [
-                  144.88097134827925,
-                  -37.82983671658984
-                ],
-                [
-                  144.88085765182936,
-                  -37.82984878719148
-                ],
-                [
-                  144.87935240990294,
-                  -37.82967392762785
-                ],
-                [
-                  144.8766053797771,
-                  -37.82813604591622
-                ]
-              ]
-            ]
-          }
-        },
-        "ImpactedArea": [
-          [
-            {
-              "Latitude": -37.82813604591622,
-              "Longitude": 144.8766053797771
-            },
-            {
-              "Latitude": -37.82809450049723,
-              "Longitude": 144.87655370519303
-            },
-            {
-              "Latitude": -37.82804143524845,
-              "Longitude": 144.8765233198238
-            },
-            {
-              "Latitude": -37.8276026279281,
-              "Longitude": 144.87638214568074
-            },
-            {
-              "Latitude": -37.827510427469335,
-              "Longitude": 144.87638588203353
-            },
-            {
-              "Latitude": -37.827456062500325,
-              "Longitude": 144.87642348974467
-            },
-            {
-              "Latitude": -37.82741632987074,
-              "Longitude": 144.87648366686497
-            },
-            {
-              "Latitude": -37.82714777041299,
-              "Longitude": 144.87710068842992
-            },
-            {
-              "Latitude": -37.827139689581074,
-              "Longitude": 144.87717964412738
-            },
-            {
-              "Latitude": -37.827319443467665,
-              "Longitude": 144.8808916430116
-            },
-            {
-              "Latitude": -37.82738426467917,
-              "Longitude": 144.8814610965954
-            },
-            {
-              "Latitude": -37.82742771440822,
-              "Longitude": 144.8815751100754
-            },
-            {
-              "Latitude": -37.82748272261696,
-              "Longitude": 144.88162406484287
-            },
-            {
-              "Latitude": -37.82838665381947,
-              "Longitude": 144.8821204749196
-            },
-            {
-              "Latitude": -37.82844553400393,
-              "Longitude": 144.8821376699396
-            },
-            {
-              "Latitude": -37.828966839255834,
-              "Longitude": 144.88204921308443
-            },
-            {
-              "Latitude": -37.829034401632974,
-              "Longitude": 144.88201730746826
-            },
-            {
-              "Latitude": -37.82980271064229,
-              "Longitude": 144.8810352125008
-            },
-            {
-              "Latitude": -37.82983671658984,
-              "Longitude": 144.88097134827925
-            },
-            {
-              "Latitude": -37.82984878719148,
-              "Longitude": 144.88085765182936
-            },
-            {
-              "Latitude": -37.82967392762785,
-              "Longitude": 144.87935240990294
-            },
-            {
-              "Latitude": -37.82813604591622,
-              "Longitude": 144.8766053797771
-            }
-          ]
-        ],
-        "RestorationTime": "2026-12-03T12:41:51",
-        "ImpactedCustomers": 2,
-        "LocationGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 2,
-            "eventId": "J.26.0151330",
-            "startTime": "2026-12-03T09:08:46",
-            "restoreTime": "2026-12-03T12:41:51",
-            "suburbs": [
-              {
-                "suburbName": "SPOTSWOOD",
-                "postcode": 3015,
-                "streets": [
-                  "MARY ST"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Point",
-            "coordinates": [
-              144.87925990781017,
-              -37.82849423838628
-            ]
-          }
-        },
-        "Location": {
-          "Latitude": -37.82849423838628,
-          "Longitude": 144.87925990781017
-        }
-      }
-    ]
-  },
-  {
-    "PlannedStartTime": "2026-12-03T10:30:00",
-    "PlannedEndTime": "2026-12-03T15:00:00",
-    "EventId": "J.26.0150957",
-    "Type": "Planned",
-    "Status": "Complete",
-    "Cause": "Essential Maintenance",
-    "StartTime": "2026-12-03T10:16:34",
-    "RestorationTime": "2026-12-03T13:53:51",
-    "ImpactedCustomers": 56,
-    "LocationGeoJson": null,
-    "Location": null,
-    "ImpactedSuburbs": [],
-    "ImpactedAreaGeoJson": null,
-    "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
-    "FeedReceivedTime": "2026-12-03T03:25:18.330Z",
-    "History": [
-      {
-        "ImpactedSuburbs": [
-          {
-            "SuburbName": "ALPHINGTON",
-            "PostCode": 3078,
-            "Streets": [
-              "GENEVA RD",
-              "LUCERNE CR",
-              "LUCERNE CRESCENT"
-            ]
-          }
-        ],
-        "ImpactedAreaGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 51,
-            "eventId": "J.26.0150957",
-            "startTime": "2026-12-03T10:16:34",
-            "restoreTime": "2026-12-03T13:53:51",
-            "suburbs": [
-              {
-                "suburbName": "ALPHINGTON",
-                "postcode": 3078,
-                "streets": [
-                  "GENEVA RD",
-                  "LUCERNE CR",
-                  "LUCERNE CRESCENT"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Polygon",
-            "coordinates": [
-              [
-                [
-                  145.03322598226396,
-                  -37.7859222953688
-                ],
-                [
-                  145.0331722939272,
-                  -37.785559098558636
-                ],
-                [
-                  145.0334946259154,
-                  -37.78425616893007
-                ],
-                [
-                  145.03354647168229,
-                  -37.78418147862415
-                ],
-                [
-                  145.03376932447324,
-                  -37.78401396358024
-                ],
-                [
-                  145.0353220757494,
-                  -37.7829292265403
-                ],
-                [
-                  145.03538703160854,
-                  -37.78290036215717
-                ],
-                [
-                  145.03546125573675,
-                  -37.78289512750443
-                ],
-                [
-                  145.03591662584384,
-                  -37.78294194470758
-                ],
-                [
-                  145.0366345459211,
-                  -37.783247045401914
-                ],
-                [
-                  145.0367097938185,
-                  -37.78330948413253
-                ],
-                [
-                  145.03685499774843,
-                  -37.78354880162967
-                ],
-                [
-                  145.0369893994238,
-                  -37.783817235585815
-                ],
-                [
-                  145.03699542493047,
-                  -37.78390620208081
-                ],
-                [
-                  145.03558199156944,
-                  -37.786019801815264
-                ],
-                [
-                  145.03551917468633,
-                  -37.78605670487999
-                ],
-                [
-                  145.0336390894144,
-                  -37.78671454096938
-                ],
-                [
-                  145.03357030274444,
-                  -37.78672652327287
-                ],
-                [
-                  145.03346968379012,
-                  -37.786703426430584
-                ],
-                [
-                  145.03340310518823,
-                  -37.786639487524795
-                ],
-                [
-                  145.03322598226396,
-                  -37.7859222953688
-                ]
-              ]
-            ]
-          }
-        },
-        "ImpactedArea": [
-          [
-            {
-              "Latitude": -37.7859222953688,
-              "Longitude": 145.03322598226396
-            },
-            {
-              "Latitude": -37.785559098558636,
-              "Longitude": 145.0331722939272
-            },
-            {
-              "Latitude": -37.78425616893007,
-              "Longitude": 145.0334946259154
-            },
-            {
-              "Latitude": -37.78418147862415,
-              "Longitude": 145.03354647168229
-            },
-            {
-              "Latitude": -37.78401396358024,
-              "Longitude": 145.03376932447324
-            },
-            {
-              "Latitude": -37.7829292265403,
-              "Longitude": 145.0353220757494
-            },
-            {
-              "Latitude": -37.78290036215717,
-              "Longitude": 145.03538703160854
-            },
-            {
-              "Latitude": -37.78289512750443,
-              "Longitude": 145.03546125573675
-            },
-            {
-              "Latitude": -37.78294194470758,
-              "Longitude": 145.03591662584384
-            },
-            {
-              "Latitude": -37.783247045401914,
-              "Longitude": 145.0366345459211
-            },
-            {
-              "Latitude": -37.78330948413253,
-              "Longitude": 145.0367097938185
-            },
-            {
-              "Latitude": -37.78354880162967,
-              "Longitude": 145.03685499774843
-            },
-            {
-              "Latitude": -37.783817235585815,
-              "Longitude": 145.0369893994238
-            },
-            {
-              "Latitude": -37.78390620208081,
-              "Longitude": 145.03699542493047
-            },
-            {
-              "Latitude": -37.786019801815264,
-              "Longitude": 145.03558199156944
-            },
-            {
-              "Latitude": -37.78605670487999,
-              "Longitude": 145.03551917468633
-            },
-            {
-              "Latitude": -37.78671454096938,
-              "Longitude": 145.0336390894144
-            },
-            {
-              "Latitude": -37.78672652327287,
-              "Longitude": 145.03357030274444
-            },
-            {
-              "Latitude": -37.786703426430584,
-              "Longitude": 145.03346968379012
-            },
-            {
-              "Latitude": -37.786639487524795,
-              "Longitude": 145.03340310518823
-            },
-            {
-              "Latitude": -37.7859222953688,
-              "Longitude": 145.03322598226396
-            }
-          ]
-        ],
-        "RestorationTime": "2026-12-03T13:53:51",
-        "ImpactedCustomers": 51,
-        "LocationGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 51,
-            "eventId": "J.26.0150957",
-            "startTime": "2026-12-03T10:16:34",
-            "restoreTime": "2026-12-03T13:53:51",
-            "suburbs": [
-              {
-                "suburbName": "ALPHINGTON",
-                "postcode": 3078,
-                "streets": [
-                  "GENEVA RD",
-                  "LUCERNE CR",
-                  "LUCERNE CRESCENT"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Point",
-            "coordinates": [
-              145.03508385942882,
-              -37.78481082538865
-            ]
-          }
-        },
-        "Location": {
-          "Latitude": -37.78481082538865,
-          "Longitude": 145.03508385942882
-        }
-      }
-    ]
-  },
-  {
-    "PlannedStartTime": "2026-12-03T08:30:00",
-    "PlannedEndTime": "2026-12-03T17:30:00",
-    "EventId": "J.26.0151987",
-    "Type": "Planned",
-    "Status": "Complete",
-    "Cause": "Essential Maintenance",
-    "StartTime": "2026-12-03T08:50:39",
-    "RestorationTime": "2026-12-03T13:12:34",
-    "ImpactedCustomers": 15,
-    "LocationGeoJson": null,
-    "Location": null,
-    "ImpactedSuburbs": [],
-    "ImpactedAreaGeoJson": null,
-    "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
-    "FeedReceivedTime": "2026-12-03T03:35:24.450Z",
-    "History": [
-      {
-        "ImpactedSuburbs": [
-          {
-            "SuburbName": "SUNBURY",
-            "PostCode": 3429,
-            "Streets": [
-              "BOXELDER ST"
-            ]
-          }
-        ],
-        "ImpactedAreaGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 15,
-            "eventId": "J.26.0151987",
-            "startTime": "2026-12-03T08:50:39",
-            "restoreTime": "2026-12-03T13:12:34",
-            "suburbs": [
-              {
-                "suburbName": "SUNBURY",
-                "postcode": 3429,
-                "streets": [
-                  "BOXELDER ST"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Polygon",
-            "coordinates": [
-              [
-                [
-                  144.77276415567127,
-                  -37.613413683046545
-                ],
-                [
-                  144.77262288493966,
-                  -37.61336227963761
-                ],
-                [
-                  144.77259858221268,
-                  -37.61333612087081
-                ],
-                [
-                  144.7725979044291,
-                  -37.6133036461441
-                ],
-                [
-                  144.77298865425362,
-                  -37.61273255206884
-                ],
-                [
-                  144.77303206722166,
-                  -37.61270616394059
-                ],
-                [
-                  144.7730735161508,
-                  -37.61270868922383
-                ],
-                [
-                  144.77400185887038,
-                  -37.61301114163112
-                ],
-                [
-                  144.77439439376866,
-                  -37.61315157217247
-                ],
-                [
-                  144.77443312939064,
-                  -37.61319138271103
-                ],
-                [
-                  144.7744281724547,
-                  -37.61322208149695
-                ],
-                [
-                  144.7742943229162,
-                  -37.613446236198484
-                ],
-                [
-                  144.77364292133592,
-                  -37.61371721474524
-                ],
-                [
-                  144.77276415567127,
-                  -37.613413683046545
-                ]
-              ]
-            ]
-          }
-        },
-        "ImpactedArea": [
-          [
-            {
-              "Latitude": -37.613413683046545,
-              "Longitude": 144.77276415567127
-            },
-            {
-              "Latitude": -37.61336227963761,
-              "Longitude": 144.77262288493966
-            },
-            {
-              "Latitude": -37.61333612087081,
-              "Longitude": 144.77259858221268
-            },
-            {
-              "Latitude": -37.6133036461441,
-              "Longitude": 144.7725979044291
-            },
-            {
-              "Latitude": -37.61273255206884,
-              "Longitude": 144.77298865425362
-            },
-            {
-              "Latitude": -37.61270616394059,
-              "Longitude": 144.77303206722166
-            },
-            {
-              "Latitude": -37.61270868922383,
-              "Longitude": 144.7730735161508
-            },
-            {
-              "Latitude": -37.61301114163112,
-              "Longitude": 144.77400185887038
-            },
-            {
-              "Latitude": -37.61315157217247,
-              "Longitude": 144.77439439376866
-            },
-            {
-              "Latitude": -37.61319138271103,
-              "Longitude": 144.77443312939064
-            },
-            {
-              "Latitude": -37.61322208149695,
-              "Longitude": 144.7744281724547
-            },
-            {
-              "Latitude": -37.613446236198484,
-              "Longitude": 144.7742943229162
-            },
-            {
-              "Latitude": -37.61371721474524,
-              "Longitude": 144.77364292133592
-            },
-            {
-              "Latitude": -37.613413683046545,
-              "Longitude": 144.77276415567127
-            }
-          ]
-        ],
-        "RestorationTime": "2026-12-03T13:12:34",
-        "ImpactedCustomers": 15,
-        "LocationGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 15,
-            "eventId": "J.26.0151987",
-            "startTime": "2026-12-03T08:50:39",
-            "restoreTime": "2026-12-03T13:12:34",
-            "suburbs": [
-              {
-                "suburbName": "SUNBURY",
-                "postcode": 3429,
-                "streets": [
-                  "BOXELDER ST"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Point",
-            "coordinates": [
-              144.77351551690987,
-              -37.61321168934292
-            ]
-          }
-        },
-        "Location": {
-          "Latitude": -37.61321168934292,
-          "Longitude": 144.77351551690987
-        }
-      }
-    ]
   },
   {
     "PlannedStartTime": "2026-12-04T08:00:00",
@@ -982,7 +241,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
     "FeedReceivedTime": "2026-12-03T23:33:59.575Z",
     "History": [
       {
@@ -1174,7 +433,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
     "FeedReceivedTime": "2026-12-04T00:05:23.844Z",
     "History": [
       {
@@ -1438,7 +697,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
     "FeedReceivedTime": "2026-12-04T00:58:12.576Z",
     "History": [
       {
@@ -1855,519 +1114,6 @@
     ]
   },
   {
-    "EstimatedRestorationTime": "2026-12-04T15:49:39",
-    "DispatchedTime": null,
-    "EventId": "J.26.0153483",
-    "Type": "Unplanned",
-    "Status": "Acknowledged",
-    "Cause": "Under Investigation",
-    "StartTime": "2026-12-04T10:45:19",
-    "RestorationTime": null,
-    "ImpactedCustomers": 338,
-    "LocationGeoJson": {
-      "type": "Feature",
-      "properties": {
-        "eventId": "J.26.0153483",
-        "customerReference": "",
-        "customersOff": "338",
-        "status": "Acknowledged",
-        "type": "Unplanned",
-        "resolvedFlag": "false",
-        "showOutageFlag": "true",
-        "symptoms": [
-          "OF"
-        ],
-        "cause": "Under Investigation",
-        "startTime": "2026-12-04T10:45:19",
-        "restoreTime": "",
-        "dispatchedTime": "",
-        "etr": "2026-12-04T15:49:39",
-        "plannedStartTime": "",
-        "plannedEndTime": "",
-        "lastUpdateTime": "2026-12-04T12:27:03"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          144.87912061353924,
-          -37.8362505770766
-        ]
-      }
-    },
-    "Location": {
-      "Latitude": -37.8362505770766,
-      "Longitude": 144.87912061353924
-    },
-    "ImpactedSuburbs": [
-      {
-        "SuburbName": "NEWPORT",
-        "PostCode": 3015,
-        "Streets": [
-          "BLACKSHAWS RD",
-          "BRITT CT",
-          "JOHNSTON ST",
-          "JOHNSTON STREET",
-          "JUNCTION ST",
-          "KOHRY LANE",
-          "MCROBERT ST",
-          "MELBOURNE RD",
-          "MELBOURNE ROAD",
-          "OXFORD ST",
-          "OXFORD STREET",
-          "SCHUTT ST",
-          "STEELE ST",
-          "WILLIAM ST"
-        ]
-      },
-      {
-        "SuburbName": "SPOTSWOOD",
-        "PostCode": 3015,
-        "Streets": [
-          "MELBOURNE RD"
-        ]
-      }
-    ],
-    "ImpactedAreaGeoJson": {
-      "type": "Feature",
-      "properties": {
-        "eventId": "J.26.0153483",
-        "customerReference": "",
-        "customersOff": "338",
-        "status": "Acknowledged",
-        "type": "Unplanned",
-        "resolvedFlag": "false",
-        "showOutageFlag": "true",
-        "symptoms": [
-          "OF"
-        ],
-        "cause": "Under Investigation",
-        "startTime": "2026-12-04T10:45:19",
-        "restoreTime": "",
-        "dispatchedTime": "",
-        "etr": "2026-12-04T15:49:39",
-        "plannedStartTime": "",
-        "plannedEndTime": "",
-        "lastUpdateTime": "2026-12-04T12:27:03"
-      },
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              144.87540163237406,
-              -37.83797414503237
-            ],
-            [
-              144.87526856772823,
-              -37.83789962488475
-            ],
-            [
-              144.8751847634523,
-              -37.83778909735566
-            ],
-            [
-              144.8741159876426,
-              -37.83534336206523
-            ],
-            [
-              144.87409612088874,
-              -37.83527121473003
-            ],
-            [
-              144.87409819828218,
-              -37.835197399130536
-            ],
-            [
-              144.8742239367854,
-              -37.83450057995882
-            ],
-            [
-              144.87428357524857,
-              -37.83437797997604
-            ],
-            [
-              144.87433639443964,
-              -37.83432678801461
-            ],
-            [
-              144.87447638957323,
-              -37.83425590470727
-            ],
-            [
-              144.87550907756147,
-              -37.833950115657494
-            ],
-            [
-              144.88258349486327,
-              -37.83199308918971
-            ],
-            [
-              144.88285953542078,
-              -37.8319698416835
-            ],
-            [
-              144.8836700940966,
-              -37.83203886322611
-            ],
-            [
-              144.88382088880257,
-              -37.8320803467748
-            ],
-            [
-              144.8838852905468,
-              -37.832118165722484
-            ],
-            [
-              144.88397901556328,
-              -37.832220272598306
-            ],
-            [
-              144.88401413289378,
-              -37.83234330179934
-            ],
-            [
-              144.88414510618975,
-              -37.838086038067246
-            ],
-            [
-              144.88409289779366,
-              -37.83868397138485
-            ],
-            [
-              144.8837529025561,
-              -37.84024007432091
-            ],
-            [
-              144.883701805361,
-              -37.840348409232874
-            ],
-            [
-              144.88360440784018,
-              -37.84043471407231
-            ],
-            [
-              144.88354229445645,
-              -37.840465762794764
-            ],
-            [
-              144.88340184319222,
-              -37.840498351885394
-            ],
-            [
-              144.8829861965916,
-              -37.8405313124697
-            ],
-            [
-              144.88278870493906,
-              -37.84050698042947
-            ],
-            [
-              144.87540163237406,
-              -37.83797414503237
-            ]
-          ]
-        ]
-      }
-    },
-    "ImpactedArea": [
-      [
-        {
-          "Latitude": -37.83797414503237,
-          "Longitude": 144.87540163237406
-        },
-        {
-          "Latitude": -37.83789962488475,
-          "Longitude": 144.87526856772823
-        },
-        {
-          "Latitude": -37.83778909735566,
-          "Longitude": 144.8751847634523
-        },
-        {
-          "Latitude": -37.83534336206523,
-          "Longitude": 144.8741159876426
-        },
-        {
-          "Latitude": -37.83527121473003,
-          "Longitude": 144.87409612088874
-        },
-        {
-          "Latitude": -37.835197399130536,
-          "Longitude": 144.87409819828218
-        },
-        {
-          "Latitude": -37.83450057995882,
-          "Longitude": 144.8742239367854
-        },
-        {
-          "Latitude": -37.83437797997604,
-          "Longitude": 144.87428357524857
-        },
-        {
-          "Latitude": -37.83432678801461,
-          "Longitude": 144.87433639443964
-        },
-        {
-          "Latitude": -37.83425590470727,
-          "Longitude": 144.87447638957323
-        },
-        {
-          "Latitude": -37.833950115657494,
-          "Longitude": 144.87550907756147
-        },
-        {
-          "Latitude": -37.83199308918971,
-          "Longitude": 144.88258349486327
-        },
-        {
-          "Latitude": -37.8319698416835,
-          "Longitude": 144.88285953542078
-        },
-        {
-          "Latitude": -37.83203886322611,
-          "Longitude": 144.8836700940966
-        },
-        {
-          "Latitude": -37.8320803467748,
-          "Longitude": 144.88382088880257
-        },
-        {
-          "Latitude": -37.832118165722484,
-          "Longitude": 144.8838852905468
-        },
-        {
-          "Latitude": -37.832220272598306,
-          "Longitude": 144.88397901556328
-        },
-        {
-          "Latitude": -37.83234330179934,
-          "Longitude": 144.88401413289378
-        },
-        {
-          "Latitude": -37.838086038067246,
-          "Longitude": 144.88414510618975
-        },
-        {
-          "Latitude": -37.83868397138485,
-          "Longitude": 144.88409289779366
-        },
-        {
-          "Latitude": -37.84024007432091,
-          "Longitude": 144.8837529025561
-        },
-        {
-          "Latitude": -37.840348409232874,
-          "Longitude": 144.883701805361
-        },
-        {
-          "Latitude": -37.84043471407231,
-          "Longitude": 144.88360440784018
-        },
-        {
-          "Latitude": -37.840465762794764,
-          "Longitude": 144.88354229445645
-        },
-        {
-          "Latitude": -37.840498351885394,
-          "Longitude": 144.88340184319222
-        },
-        {
-          "Latitude": -37.8405313124697,
-          "Longitude": 144.8829861965916
-        },
-        {
-          "Latitude": -37.84050698042947,
-          "Longitude": 144.88278870493906
-        },
-        {
-          "Latitude": -37.83797414503237,
-          "Longitude": 144.87540163237406
-        }
-      ]
-    ],
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
-    "FeedReceivedTime": "2026-12-04T01:29:52.335Z",
-    "History": [
-      {
-        "ImpactedSuburbs": [
-          {
-            "SuburbName": "NEWPORT",
-            "PostCode": 3015,
-            "Streets": [
-              "HALL ST"
-            ]
-          }
-        ],
-        "ImpactedAreaGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 11,
-            "eventId": "J.26.0153483",
-            "startTime": "2026-12-04T10:45:19",
-            "restoreTime": "2026-12-04T12:22:58",
-            "suburbs": [
-              {
-                "suburbName": "NEWPORT",
-                "postcode": 3015,
-                "streets": [
-                  "HALL ST"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Polygon",
-            "coordinates": [
-              [
-                [
-                  144.8844540725828,
-                  -37.83987835324661
-                ],
-                [
-                  144.88443270873074,
-                  -37.839907362351894
-                ],
-                [
-                  144.88439162202914,
-                  -37.83991592689993
-                ],
-                [
-                  144.88398871051206,
-                  -37.839872737842114
-                ],
-                [
-                  144.88394286379318,
-                  -37.83984146574149
-                ],
-                [
-                  144.88409250891627,
-                  -37.838866621721884
-                ],
-                [
-                  144.88411650818492,
-                  -37.83874675527662
-                ],
-                [
-                  144.88415477024327,
-                  -37.83871917716744
-                ],
-                [
-                  144.88456513073407,
-                  -37.83875972522366
-                ],
-                [
-                  144.88459360490276,
-                  -37.83876974664959
-                ],
-                [
-                  144.88461285608378,
-                  -37.83879844834401
-                ],
-                [
-                  144.8845760047657,
-                  -37.83915976832791
-                ],
-                [
-                  144.8844540725828,
-                  -37.83987835324661
-                ]
-              ]
-            ]
-          }
-        },
-        "ImpactedArea": [
-          [
-            {
-              "Latitude": -37.83987835324661,
-              "Longitude": 144.8844540725828
-            },
-            {
-              "Latitude": -37.839907362351894,
-              "Longitude": 144.88443270873074
-            },
-            {
-              "Latitude": -37.83991592689993,
-              "Longitude": 144.88439162202914
-            },
-            {
-              "Latitude": -37.839872737842114,
-              "Longitude": 144.88398871051206
-            },
-            {
-              "Latitude": -37.83984146574149,
-              "Longitude": 144.88394286379318
-            },
-            {
-              "Latitude": -37.838866621721884,
-              "Longitude": 144.88409250891627
-            },
-            {
-              "Latitude": -37.83874675527662,
-              "Longitude": 144.88411650818492
-            },
-            {
-              "Latitude": -37.83871917716744,
-              "Longitude": 144.88415477024327
-            },
-            {
-              "Latitude": -37.83875972522366,
-              "Longitude": 144.88456513073407
-            },
-            {
-              "Latitude": -37.83876974664959,
-              "Longitude": 144.88459360490276
-            },
-            {
-              "Latitude": -37.83879844834401,
-              "Longitude": 144.88461285608378
-            },
-            {
-              "Latitude": -37.83915976832791,
-              "Longitude": 144.8845760047657
-            },
-            {
-              "Latitude": -37.83987835324661,
-              "Longitude": 144.8844540725828
-            }
-          ]
-        ],
-        "RestorationTime": "2026-12-04T12:22:58",
-        "ImpactedCustomers": 11,
-        "LocationGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 11,
-            "eventId": "J.26.0153483",
-            "startTime": "2026-12-04T10:45:19",
-            "restoreTime": "2026-12-04T12:22:58",
-            "suburbs": [
-              {
-                "suburbName": "NEWPORT",
-                "postcode": 3015,
-                "streets": [
-                  "HALL ST"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Point",
-            "coordinates": [
-              144.8842778599385,
-              -37.839317552033684
-            ]
-          }
-        },
-        "Location": {
-          "Latitude": -37.839317552033684,
-          "Longitude": 144.8842778599385
-        }
-      }
-    ]
-  },
-  {
     "PlannedStartTime": "2026-12-04T08:00:00",
     "PlannedEndTime": "2026-12-04T13:30:00",
     "EventId": "J.26.0151255",
@@ -2382,7 +1128,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
     "FeedReceivedTime": "2026-12-04T01:45:01.345Z",
     "History": [
       {
@@ -2676,163 +1422,151 @@
     ]
   },
   {
-    "EstimatedRestorationTime": "2026-12-04T16:24:25",
+    "EstimatedRestorationTime": "2026-12-04T15:49:39",
     "DispatchedTime": null,
-    "EventId": "J.26.0153486",
+    "EventId": "J.26.0153483",
     "Type": "Unplanned",
     "Status": "Acknowledged",
     "Cause": "Under Investigation",
-    "StartTime": "2026-12-04T12:24:20",
+    "StartTime": "2026-12-04T10:45:19",
     "RestorationTime": null,
-    "ImpactedCustomers": 21,
+    "ImpactedCustomers": 1,
     "LocationGeoJson": {
       "type": "Feature",
       "properties": {
-        "eventId": "J.26.0153486",
+        "eventId": "J.26.0153483",
         "customerReference": "",
-        "customersOff": "21",
+        "customersOff": "1",
         "status": "Acknowledged",
         "type": "Unplanned",
         "resolvedFlag": "false",
         "showOutageFlag": "true",
-        "symptoms": [],
+        "symptoms": [
+          "OF"
+        ],
         "cause": "Under Investigation",
-        "startTime": "2026-12-04T12:24:20",
+        "startTime": "2026-12-04T10:45:19",
         "restoreTime": "",
         "dispatchedTime": "",
-        "etr": "2026-12-04T16:24:25",
+        "etr": "2026-12-04T15:49:39",
         "plannedStartTime": "",
         "plannedEndTime": "",
-        "lastUpdateTime": "2026-12-04T13:15:02"
+        "lastUpdateTime": "2026-12-04T14:49:26"
       },
       "geometry": {
         "type": "Point",
         "coordinates": [
-          144.886348978686,
-          -37.837814950420736
+          144.88277880827684,
+          -37.83320849274667
         ]
       }
     },
     "Location": {
-      "Latitude": -37.837814950420736,
-      "Longitude": 144.886348978686
+      "Latitude": -37.83320849274667,
+      "Longitude": 144.88277880827684
     },
     "ImpactedSuburbs": [
-      {
-        "SuburbName": "NEWPORT",
-        "PostCode": 3015,
-        "Streets": [
-          "HIGH ST",
-          "HOME RD"
-        ]
-      },
       {
         "SuburbName": "SPOTSWOOD",
         "PostCode": 3015,
         "Streets": [
-          "CRAIG ST"
+          "MELBOURNE RD"
         ]
       }
     ],
     "ImpactedAreaGeoJson": {
       "type": "Feature",
       "properties": {
-        "eventId": "J.26.0153486",
+        "eventId": "J.26.0153483",
         "customerReference": "",
-        "customersOff": "21",
+        "customersOff": "1",
         "status": "Acknowledged",
         "type": "Unplanned",
         "resolvedFlag": "false",
         "showOutageFlag": "true",
-        "symptoms": [],
+        "symptoms": [
+          "OF"
+        ],
         "cause": "Under Investigation",
-        "startTime": "2026-12-04T12:24:20",
+        "startTime": "2026-12-04T10:45:19",
         "restoreTime": "",
         "dispatchedTime": "",
-        "etr": "2026-12-04T16:24:25",
+        "etr": "2026-12-04T15:49:39",
         "plannedStartTime": "",
         "plannedEndTime": "",
-        "lastUpdateTime": "2026-12-04T13:15:02"
+        "lastUpdateTime": "2026-12-04T14:49:26"
       },
       "geometry": {
         "type": "Polygon",
         "coordinates": [
           [
             [
-              144.88453545135783,
-              -37.83927397400166
+              144.88192339321523,
+              -37.83330997441452
             ],
             [
-              144.88444510780312,
-              -37.83924041907646
+              144.88184910535077,
+              -37.83274898535718
             ],
             [
-              144.88440596061452,
-              -37.83919734545505
+              144.88186860888584,
+              -37.832636338943374
             ],
             [
-              144.88409198357743,
-              -37.83864071509592
+              144.88198687804913,
+              -37.832532311599046
             ],
             [
-              144.88407761211994,
-              -37.838588311664644
+              144.88252758709675,
+              -37.832267556555564
             ],
             [
-              144.88468958468056,
-              -37.83616884237128
+              144.88271776741138,
+              -37.83221542902794
             ],
             [
-              144.88473240888106,
-              -37.83610399503991
+              144.88286475472583,
+              -37.832210553638056
             ],
             [
-              144.88478305481482,
-              -37.83607548198738
+              144.8836299803497,
+              -37.83227677338121
             ],
             [
-              144.88487464092717,
-              -37.836064657964826
+              144.88370244104783,
+              -37.83231972145132
             ],
             [
-              144.88499898613796,
-              -37.83608475192254
+              144.88370851120288,
+              -37.83236362155043
             ],
             [
-              144.88852906726856,
-              -37.83745678417591
+              144.8833078376383,
+              -37.83392164201386
             ],
             [
-              144.8885830379606,
-              -37.83749022787604
+              144.88327014684,
+              -37.83396696730474
             ],
             [
-              144.8886152975287,
-              -37.83753804171732
+              144.8825908924486,
+              -37.834206431855286
             ],
             [
-              144.888620345252,
-              -37.8375920727324
+              144.88226331849427,
+              -37.83417097292487
             ],
             [
-              144.88836610927976,
-              -37.83905775871073
+              144.88222042953936,
+              -37.83412970086917
             ],
             [
-              144.88830965495177,
-              -37.8391195130371
+              144.88194579702548,
+              -37.833460442106826
             ],
             [
-              144.88784859380488,
-              -37.83939118753158
-            ],
-            [
-              144.8872823178768,
-              -37.839565242876645
-            ],
-            [
-              144.88453545135783,
-              -37.83927397400166
+              144.88192339321523,
+              -37.83330997441452
             ]
           ]
         ]
@@ -2841,302 +1575,1659 @@
     "ImpactedArea": [
       [
         {
-          "Latitude": -37.83927397400166,
-          "Longitude": 144.88453545135783
+          "Latitude": -37.83330997441452,
+          "Longitude": 144.88192339321523
         },
         {
-          "Latitude": -37.83924041907646,
-          "Longitude": 144.88444510780312
+          "Latitude": -37.83274898535718,
+          "Longitude": 144.88184910535077
         },
         {
-          "Latitude": -37.83919734545505,
-          "Longitude": 144.88440596061452
+          "Latitude": -37.832636338943374,
+          "Longitude": 144.88186860888584
         },
         {
-          "Latitude": -37.83864071509592,
-          "Longitude": 144.88409198357743
+          "Latitude": -37.832532311599046,
+          "Longitude": 144.88198687804913
         },
         {
-          "Latitude": -37.838588311664644,
-          "Longitude": 144.88407761211994
+          "Latitude": -37.832267556555564,
+          "Longitude": 144.88252758709675
         },
         {
-          "Latitude": -37.83616884237128,
-          "Longitude": 144.88468958468056
+          "Latitude": -37.83221542902794,
+          "Longitude": 144.88271776741138
         },
         {
-          "Latitude": -37.83610399503991,
-          "Longitude": 144.88473240888106
+          "Latitude": -37.832210553638056,
+          "Longitude": 144.88286475472583
         },
         {
-          "Latitude": -37.83607548198738,
-          "Longitude": 144.88478305481482
+          "Latitude": -37.83227677338121,
+          "Longitude": 144.8836299803497
         },
         {
-          "Latitude": -37.836064657964826,
-          "Longitude": 144.88487464092717
+          "Latitude": -37.83231972145132,
+          "Longitude": 144.88370244104783
         },
         {
-          "Latitude": -37.83608475192254,
-          "Longitude": 144.88499898613796
+          "Latitude": -37.83236362155043,
+          "Longitude": 144.88370851120288
         },
         {
-          "Latitude": -37.83745678417591,
-          "Longitude": 144.88852906726856
+          "Latitude": -37.83392164201386,
+          "Longitude": 144.8833078376383
         },
         {
-          "Latitude": -37.83749022787604,
-          "Longitude": 144.8885830379606
+          "Latitude": -37.83396696730474,
+          "Longitude": 144.88327014684
         },
         {
-          "Latitude": -37.83753804171732,
-          "Longitude": 144.8886152975287
+          "Latitude": -37.834206431855286,
+          "Longitude": 144.8825908924486
         },
         {
-          "Latitude": -37.8375920727324,
-          "Longitude": 144.888620345252
+          "Latitude": -37.83417097292487,
+          "Longitude": 144.88226331849427
         },
         {
-          "Latitude": -37.83905775871073,
-          "Longitude": 144.88836610927976
+          "Latitude": -37.83412970086917,
+          "Longitude": 144.88222042953936
         },
         {
-          "Latitude": -37.8391195130371,
-          "Longitude": 144.88830965495177
+          "Latitude": -37.833460442106826,
+          "Longitude": 144.88194579702548
         },
         {
-          "Latitude": -37.83939118753158,
-          "Longitude": 144.88784859380488
-        },
-        {
-          "Latitude": -37.839565242876645,
-          "Longitude": 144.8872823178768
-        },
-        {
-          "Latitude": -37.83927397400166,
-          "Longitude": 144.88453545135783
+          "Latitude": -37.83330997441452,
+          "Longitude": 144.88192339321523
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
-    "FeedReceivedTime": "2026-12-04T02:15:39.685Z",
-    "History": null
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
+    "FeedReceivedTime": "2026-12-04T03:50:42.570Z",
+    "History": [
+      {
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "NEWPORT",
+            "PostCode": 3015,
+            "Streets": [
+              "BLACKSHAWS RD",
+              "BRITT CT",
+              "MCROBERT ST",
+              "MELBOURNE RD",
+              "MELBOURNE ROAD",
+              "STEELE ST"
+            ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 99,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:45:11",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "BLACKSHAWS RD",
+                  "BRITT CT",
+                  "MCROBERT ST",
+                  "MELBOURNE RD",
+                  "MELBOURNE ROAD",
+                  "STEELE ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.88187115205727,
+                  -37.83949157053694
+                ],
+                [
+                  144.88168238531154,
+                  -37.83855307976418
+                ],
+                [
+                  144.8816945482483,
+                  -37.837868575963824
+                ],
+                [
+                  144.88279670275463,
+                  -37.83604369297418
+                ],
+                [
+                  144.88284310876662,
+                  -37.83599426769988
+                ],
+                [
+                  144.88290950843742,
+                  -37.83596207941204
+                ],
+                [
+                  144.88298631821544,
+                  -37.835951773912804
+                ],
+                [
+                  144.88306245204478,
+                  -37.83596483861742
+                ],
+                [
+                  144.8831517690862,
+                  -37.83602326502843
+                ],
+                [
+                  144.88340315493673,
+                  -37.83632304863641
+                ],
+                [
+                  144.88360126214863,
+                  -37.8366007615767
+                ],
+                [
+                  144.88374351406304,
+                  -37.83684222484121
+                ],
+                [
+                  144.88385631601662,
+                  -37.8371603250203
+                ],
+                [
+                  144.8839345900005,
+                  -37.83756912054604
+                ],
+                [
+                  144.88395562786138,
+                  -37.83802878019111
+                ],
+                [
+                  144.8839067949516,
+                  -37.83864214950847
+                ],
+                [
+                  144.88355441102792,
+                  -37.840243369420925
+                ],
+                [
+                  144.88351533170157,
+                  -37.84029459277507
+                ],
+                [
+                  144.8834200443468,
+                  -37.84034222431179
+                ],
+                [
+                  144.882927185059,
+                  -37.840381026629835
+                ],
+                [
+                  144.88285108572998,
+                  -37.84036312014509
+                ],
+                [
+                  144.88231420999745,
+                  -37.84014000605311
+                ],
+                [
+                  144.88222523495693,
+                  -37.840067428664646
+                ],
+                [
+                  144.88187115205727,
+                  -37.83949157053694
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.83949157053694,
+              "Longitude": 144.88187115205727
+            },
+            {
+              "Latitude": -37.83855307976418,
+              "Longitude": 144.88168238531154
+            },
+            {
+              "Latitude": -37.837868575963824,
+              "Longitude": 144.8816945482483
+            },
+            {
+              "Latitude": -37.83604369297418,
+              "Longitude": 144.88279670275463
+            },
+            {
+              "Latitude": -37.83599426769988,
+              "Longitude": 144.88284310876662
+            },
+            {
+              "Latitude": -37.83596207941204,
+              "Longitude": 144.88290950843742
+            },
+            {
+              "Latitude": -37.835951773912804,
+              "Longitude": 144.88298631821544
+            },
+            {
+              "Latitude": -37.83596483861742,
+              "Longitude": 144.88306245204478
+            },
+            {
+              "Latitude": -37.83602326502843,
+              "Longitude": 144.8831517690862
+            },
+            {
+              "Latitude": -37.83632304863641,
+              "Longitude": 144.88340315493673
+            },
+            {
+              "Latitude": -37.8366007615767,
+              "Longitude": 144.88360126214863
+            },
+            {
+              "Latitude": -37.83684222484121,
+              "Longitude": 144.88374351406304
+            },
+            {
+              "Latitude": -37.8371603250203,
+              "Longitude": 144.88385631601662
+            },
+            {
+              "Latitude": -37.83756912054604,
+              "Longitude": 144.8839345900005
+            },
+            {
+              "Latitude": -37.83802878019111,
+              "Longitude": 144.88395562786138
+            },
+            {
+              "Latitude": -37.83864214950847,
+              "Longitude": 144.8839067949516
+            },
+            {
+              "Latitude": -37.840243369420925,
+              "Longitude": 144.88355441102792
+            },
+            {
+              "Latitude": -37.84029459277507,
+              "Longitude": 144.88351533170157
+            },
+            {
+              "Latitude": -37.84034222431179,
+              "Longitude": 144.8834200443468
+            },
+            {
+              "Latitude": -37.840381026629835,
+              "Longitude": 144.882927185059
+            },
+            {
+              "Latitude": -37.84036312014509,
+              "Longitude": 144.88285108572998
+            },
+            {
+              "Latitude": -37.84014000605311,
+              "Longitude": 144.88231420999745
+            },
+            {
+              "Latitude": -37.840067428664646,
+              "Longitude": 144.88222523495693
+            },
+            {
+              "Latitude": -37.83949157053694,
+              "Longitude": 144.88187115205727
+            }
+          ]
+        ],
+        "RestorationTime": "2026-12-04T14:45:11",
+        "ImpactedCustomers": 99,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 99,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:45:11",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "BLACKSHAWS RD",
+                  "BRITT CT",
+                  "MCROBERT ST",
+                  "MELBOURNE RD",
+                  "MELBOURNE ROAD",
+                  "STEELE ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.88281900658646,
+              -37.83816640027132
+            ]
+          }
+        },
+        "Location": {
+          "Latitude": -37.83816640027132,
+          "Longitude": 144.88281900658646
+        }
+      },
+      {
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "NEWPORT",
+            "PostCode": 3015,
+            "Streets": [
+              "HALL ST"
+            ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 11,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T12:22:58",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "HALL ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.8844540725828,
+                  -37.83987835324661
+                ],
+                [
+                  144.88443270873074,
+                  -37.839907362351894
+                ],
+                [
+                  144.88439162202914,
+                  -37.83991592689993
+                ],
+                [
+                  144.88398871051206,
+                  -37.839872737842114
+                ],
+                [
+                  144.88394286379318,
+                  -37.83984146574149
+                ],
+                [
+                  144.88409250891627,
+                  -37.838866621721884
+                ],
+                [
+                  144.88411650818492,
+                  -37.83874675527662
+                ],
+                [
+                  144.88415477024327,
+                  -37.83871917716744
+                ],
+                [
+                  144.88456513073407,
+                  -37.83875972522366
+                ],
+                [
+                  144.88459360490276,
+                  -37.83876974664959
+                ],
+                [
+                  144.88461285608378,
+                  -37.83879844834401
+                ],
+                [
+                  144.8845760047657,
+                  -37.83915976832791
+                ],
+                [
+                  144.8844540725828,
+                  -37.83987835324661
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.83987835324661,
+              "Longitude": 144.8844540725828
+            },
+            {
+              "Latitude": -37.839907362351894,
+              "Longitude": 144.88443270873074
+            },
+            {
+              "Latitude": -37.83991592689993,
+              "Longitude": 144.88439162202914
+            },
+            {
+              "Latitude": -37.839872737842114,
+              "Longitude": 144.88398871051206
+            },
+            {
+              "Latitude": -37.83984146574149,
+              "Longitude": 144.88394286379318
+            },
+            {
+              "Latitude": -37.838866621721884,
+              "Longitude": 144.88409250891627
+            },
+            {
+              "Latitude": -37.83874675527662,
+              "Longitude": 144.88411650818492
+            },
+            {
+              "Latitude": -37.83871917716744,
+              "Longitude": 144.88415477024327
+            },
+            {
+              "Latitude": -37.83875972522366,
+              "Longitude": 144.88456513073407
+            },
+            {
+              "Latitude": -37.83876974664959,
+              "Longitude": 144.88459360490276
+            },
+            {
+              "Latitude": -37.83879844834401,
+              "Longitude": 144.88461285608378
+            },
+            {
+              "Latitude": -37.83915976832791,
+              "Longitude": 144.8845760047657
+            },
+            {
+              "Latitude": -37.83987835324661,
+              "Longitude": 144.8844540725828
+            }
+          ]
+        ],
+        "RestorationTime": "2026-12-04T12:22:58",
+        "ImpactedCustomers": 11,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 11,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T12:22:58",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "HALL ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.8842778599385,
+              -37.839317552033684
+            ]
+          }
+        },
+        "Location": {
+          "Latitude": -37.839317552033684,
+          "Longitude": 144.8842778599385
+        }
+      },
+      {
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "NEWPORT",
+            "PostCode": 3015,
+            "Streets": [
+              "JOHNSTON ST",
+              "JOHNSTON STREET",
+              "JUNCTION ST",
+              "OXFORD ST",
+              "OXFORD STREET"
+            ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 123,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:20:59",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "JOHNSTON ST",
+                  "JOHNSTON STREET",
+                  "JUNCTION ST",
+                  "OXFORD ST",
+                  "OXFORD STREET"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.87550406533342,
+                  -37.837824355462615
+                ],
+                [
+                  144.8754203596421,
+                  -37.83778033093118
+                ],
+                [
+                  144.8753869029421,
+                  -37.83773400191984
+                ],
+                [
+                  144.8743181271324,
+                  -37.835288264802735
+                ],
+                [
+                  144.87430993329022,
+                  -37.83522103374563
+                ],
+                [
+                  144.87443519593808,
+                  -37.83452673638807
+                ],
+                [
+                  144.87446266562463,
+                  -37.834470266448704
+                ],
+                [
+                  144.87455147658295,
+                  -37.83441403824458
+                ],
+                [
+                  144.8755761436054,
+                  -37.834110548086976
+                ],
+                [
+                  144.87566464250287,
+                  -37.834102656094714
+                ],
+                [
+                  144.87641541844255,
+                  -37.8341880212854
+                ],
+                [
+                  144.8781740643019,
+                  -37.834790466585055
+                ],
+                [
+                  144.87823160813264,
+                  -37.834821661958536
+                ],
+                [
+                  144.8782701292442,
+                  -37.83486762946782
+                ],
+                [
+                  144.8782839997857,
+                  -37.834921653339066
+                ],
+                [
+                  144.87829344582937,
+                  -37.8358822808762
+                ],
+                [
+                  144.8782479425913,
+                  -37.836314653780896
+                ],
+                [
+                  144.87774006513493,
+                  -37.837851684101196
+                ],
+                [
+                  144.87770872605861,
+                  -37.83790244304128
+                ],
+                [
+                  144.8776551085049,
+                  -37.83793980585781
+                ],
+                [
+                  144.87758743440324,
+                  -37.83795804321102
+                ],
+                [
+                  144.87671102467942,
+                  -37.83804459723816
+                ],
+                [
+                  144.8761142796428,
+                  -37.83797794752121
+                ],
+                [
+                  144.87550406533342,
+                  -37.837824355462615
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.837824355462615,
+              "Longitude": 144.87550406533342
+            },
+            {
+              "Latitude": -37.83778033093118,
+              "Longitude": 144.8754203596421
+            },
+            {
+              "Latitude": -37.83773400191984,
+              "Longitude": 144.8753869029421
+            },
+            {
+              "Latitude": -37.835288264802735,
+              "Longitude": 144.8743181271324
+            },
+            {
+              "Latitude": -37.83522103374563,
+              "Longitude": 144.87430993329022
+            },
+            {
+              "Latitude": -37.83452673638807,
+              "Longitude": 144.87443519593808
+            },
+            {
+              "Latitude": -37.834470266448704,
+              "Longitude": 144.87446266562463
+            },
+            {
+              "Latitude": -37.83441403824458,
+              "Longitude": 144.87455147658295
+            },
+            {
+              "Latitude": -37.834110548086976,
+              "Longitude": 144.8755761436054
+            },
+            {
+              "Latitude": -37.834102656094714,
+              "Longitude": 144.87566464250287
+            },
+            {
+              "Latitude": -37.8341880212854,
+              "Longitude": 144.87641541844255
+            },
+            {
+              "Latitude": -37.834790466585055,
+              "Longitude": 144.8781740643019
+            },
+            {
+              "Latitude": -37.834821661958536,
+              "Longitude": 144.87823160813264
+            },
+            {
+              "Latitude": -37.83486762946782,
+              "Longitude": 144.8782701292442
+            },
+            {
+              "Latitude": -37.834921653339066,
+              "Longitude": 144.8782839997857
+            },
+            {
+              "Latitude": -37.8358822808762,
+              "Longitude": 144.87829344582937
+            },
+            {
+              "Latitude": -37.836314653780896,
+              "Longitude": 144.8782479425913
+            },
+            {
+              "Latitude": -37.837851684101196,
+              "Longitude": 144.87774006513493
+            },
+            {
+              "Latitude": -37.83790244304128,
+              "Longitude": 144.87770872605861
+            },
+            {
+              "Latitude": -37.83793980585781,
+              "Longitude": 144.8776551085049
+            },
+            {
+              "Latitude": -37.83795804321102,
+              "Longitude": 144.87758743440324
+            },
+            {
+              "Latitude": -37.83804459723816,
+              "Longitude": 144.87671102467942
+            },
+            {
+              "Latitude": -37.83797794752121,
+              "Longitude": 144.8761142796428
+            },
+            {
+              "Latitude": -37.837824355462615,
+              "Longitude": 144.87550406533342
+            }
+          ]
+        ],
+        "RestorationTime": "2026-12-04T14:20:59",
+        "ImpactedCustomers": 123,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 123,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:20:59",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "JOHNSTON ST",
+                  "JOHNSTON STREET",
+                  "JUNCTION ST",
+                  "OXFORD ST",
+                  "OXFORD STREET"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.8763016895598,
+              -37.83607362666643
+            ]
+          }
+        },
+        "Location": {
+          "Latitude": -37.83607362666643,
+          "Longitude": 144.8763016895598
+        }
+      },
+      {
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "NEWPORT",
+            "PostCode": 3015,
+            "Streets": [
+              "JUNCTION ST",
+              "KOHRY LANE",
+              "MELBOURNE RD",
+              "SCHUTT ST",
+              "WILLIAM ST"
+            ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 95,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:21:04",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "JUNCTION ST",
+                  "KOHRY LANE",
+                  "MELBOURNE RD",
+                  "SCHUTT ST",
+                  "WILLIAM ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.87905464038653,
+                  -37.83717466185687
+                ],
+                [
+                  144.87872327922946,
+                  -37.83538370055277
+                ],
+                [
+                  144.87878477791304,
+                  -37.834995742427964
+                ],
+                [
+                  144.87883364333126,
+                  -37.83492812356377
+                ],
+                [
+                  144.8789282576336,
+                  -37.834906261081144
+                ],
+                [
+                  144.8818008356805,
+                  -37.83513191684053
+                ],
+                [
+                  144.88187934832908,
+                  -37.835160658431825
+                ],
+                [
+                  144.88210957749493,
+                  -37.83533659839675
+                ],
+                [
+                  144.8821805180516,
+                  -37.835424373094675
+                ],
+                [
+                  144.8822037698243,
+                  -37.8354905093846
+                ],
+                [
+                  144.88232198985057,
+                  -37.836317462672085
+                ],
+                [
+                  144.88199650804455,
+                  -37.837108783468786
+                ],
+                [
+                  144.8819384503384,
+                  -37.83716587331515
+                ],
+                [
+                  144.88037762294928,
+                  -37.83762051633854
+                ],
+                [
+                  144.87923417607973,
+                  -37.83750394072402
+                ],
+                [
+                  144.8791590451475,
+                  -37.8374528945742
+                ],
+                [
+                  144.87905464038653,
+                  -37.83717466185687
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.83717466185687,
+              "Longitude": 144.87905464038653
+            },
+            {
+              "Latitude": -37.83538370055277,
+              "Longitude": 144.87872327922946
+            },
+            {
+              "Latitude": -37.834995742427964,
+              "Longitude": 144.87878477791304
+            },
+            {
+              "Latitude": -37.83492812356377,
+              "Longitude": 144.87883364333126
+            },
+            {
+              "Latitude": -37.834906261081144,
+              "Longitude": 144.8789282576336
+            },
+            {
+              "Latitude": -37.83513191684053,
+              "Longitude": 144.8818008356805
+            },
+            {
+              "Latitude": -37.835160658431825,
+              "Longitude": 144.88187934832908
+            },
+            {
+              "Latitude": -37.83533659839675,
+              "Longitude": 144.88210957749493
+            },
+            {
+              "Latitude": -37.835424373094675,
+              "Longitude": 144.8821805180516
+            },
+            {
+              "Latitude": -37.8354905093846,
+              "Longitude": 144.8822037698243
+            },
+            {
+              "Latitude": -37.836317462672085,
+              "Longitude": 144.88232198985057
+            },
+            {
+              "Latitude": -37.837108783468786,
+              "Longitude": 144.88199650804455
+            },
+            {
+              "Latitude": -37.83716587331515,
+              "Longitude": 144.8819384503384
+            },
+            {
+              "Latitude": -37.83762051633854,
+              "Longitude": 144.88037762294928
+            },
+            {
+              "Latitude": -37.83750394072402,
+              "Longitude": 144.87923417607973
+            },
+            {
+              "Latitude": -37.8374528945742,
+              "Longitude": 144.8791590451475
+            },
+            {
+              "Latitude": -37.83717466185687,
+              "Longitude": 144.87905464038653
+            }
+          ]
+        ],
+        "RestorationTime": "2026-12-04T14:21:04",
+        "ImpactedCustomers": 95,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 95,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:21:04",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "JUNCTION ST",
+                  "KOHRY LANE",
+                  "MELBOURNE RD",
+                  "SCHUTT ST",
+                  "WILLIAM ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.88052263454,
+              -37.83626338870984
+            ]
+          }
+        },
+        "Location": {
+          "Latitude": -37.83626338870984,
+          "Longitude": 144.88052263454
+        }
+      },
+      {
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "NEWPORT",
+            "PostCode": 3015,
+            "Streets": [
+              "JUNCTION ST",
+              "MELBOURNE RD"
+            ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 15,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:45:20",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "JUNCTION ST",
+                  "MELBOURNE RD"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.88189068793443,
+                  -37.837751997266686
+                ],
+                [
+                  144.88183676546214,
+                  -37.837730033819184
+                ],
+                [
+                  144.8818150666864,
+                  -37.83770271254156
+                ],
+                [
+                  144.8814093003708,
+                  -37.83681498590057
+                ],
+                [
+                  144.88140446236244,
+                  -37.83677892258405
+                ],
+                [
+                  144.88145421258685,
+                  -37.836523765713636
+                ],
+                [
+                  144.881897681654,
+                  -37.83585350402749
+                ],
+                [
+                  144.8819388700103,
+                  -37.835821149216514
+                ],
+                [
+                  144.88199612993267,
+                  -37.835813406948404
+                ],
+                [
+                  144.88216956649975,
+                  -37.83583388978368
+                ],
+                [
+                  144.88222554146915,
+                  -37.835875088569374
+                ],
+                [
+                  144.88316122576242,
+                  -37.83756683558602
+                ],
+                [
+                  144.883198072106,
+                  -37.837823041821956
+                ],
+                [
+                  144.88316217050308,
+                  -37.83787527972773
+                ],
+                [
+                  144.8830896398225,
+                  -37.83789114109423
+                ],
+                [
+                  144.88189068793443,
+                  -37.837751997266686
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.837751997266686,
+              "Longitude": 144.88189068793443
+            },
+            {
+              "Latitude": -37.837730033819184,
+              "Longitude": 144.88183676546214
+            },
+            {
+              "Latitude": -37.83770271254156,
+              "Longitude": 144.8818150666864
+            },
+            {
+              "Latitude": -37.83681498590057,
+              "Longitude": 144.8814093003708
+            },
+            {
+              "Latitude": -37.83677892258405,
+              "Longitude": 144.88140446236244
+            },
+            {
+              "Latitude": -37.836523765713636,
+              "Longitude": 144.88145421258685
+            },
+            {
+              "Latitude": -37.83585350402749,
+              "Longitude": 144.881897681654
+            },
+            {
+              "Latitude": -37.835821149216514,
+              "Longitude": 144.8819388700103
+            },
+            {
+              "Latitude": -37.835813406948404,
+              "Longitude": 144.88199612993267
+            },
+            {
+              "Latitude": -37.83583388978368,
+              "Longitude": 144.88216956649975
+            },
+            {
+              "Latitude": -37.835875088569374,
+              "Longitude": 144.88222554146915
+            },
+            {
+              "Latitude": -37.83756683558602,
+              "Longitude": 144.88316122576242
+            },
+            {
+              "Latitude": -37.837823041821956,
+              "Longitude": 144.883198072106
+            },
+            {
+              "Latitude": -37.83787527972773,
+              "Longitude": 144.88316217050308
+            },
+            {
+              "Latitude": -37.83789114109423,
+              "Longitude": 144.8830896398225
+            },
+            {
+              "Latitude": -37.837751997266686,
+              "Longitude": 144.88189068793443
+            }
+          ]
+        ],
+        "RestorationTime": "2026-12-04T14:45:20",
+        "ImpactedCustomers": 15,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 15,
+            "eventId": "J.26.0153483",
+            "startTime": "2026-12-04T10:45:19",
+            "restoreTime": "2026-12-04T14:45:20",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "JUNCTION ST",
+                  "MELBOURNE RD"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.88230126723423,
+              -37.83685227402132
+            ]
+          }
+        },
+        "Location": {
+          "Latitude": -37.83685227402132,
+          "Longitude": 144.88230126723423
+        }
+      }
+    ]
   },
   {
     "PlannedStartTime": "2026-12-04T08:00:00",
     "PlannedEndTime": "2026-12-04T17:00:00",
     "EventId": "J.26.0151909",
     "Type": "Planned",
-    "Status": "Planned Outage Execution",
-    "Cause": "Essential Maintenance",
-    "StartTime": "2026-12-04T09:11:22",
-    "RestorationTime": null,
-    "ImpactedCustomers": 38,
-    "LocationGeoJson": {
-      "type": "Feature",
-      "properties": {
-        "eventId": "J.26.0151909",
-        "customerReference": "J5226519",
-        "customersOff": "38",
-        "status": "Planned Outage Execution",
-        "type": "Planned",
-        "resolvedFlag": "false",
-        "showOutageFlag": "true",
-        "symptoms": [],
-        "cause": "Essential Maintenance",
-        "startTime": "2026-12-04T09:11:22",
-        "etr": "2026-12-04T17:00:00",
-        "plannedStartTime": "2026-12-04T08:00:00",
-        "plannedEndTime": "2026-12-04T17:00:00",
-        "lastUpdateTime": "2026-12-04T09:12:21"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          144.7707230270526,
-          -37.61563108654836
-        ]
-      }
-    },
-    "Location": {
-      "Latitude": -37.61563108654836,
-      "Longitude": 144.7707230270526
-    },
-    "ImpactedSuburbs": [
-      {
-        "SuburbName": "SUNBURY",
-        "PostCode": 3429,
-        "Streets": [
-          "CAHER WAY",
-          "EMLY DR",
-          "GRAYSTOWN ST",
-          "PALMATUM ST"
-        ]
-      }
-    ],
-    "ImpactedAreaGeoJson": {
-      "type": "Feature",
-      "properties": {
-        "eventId": "J.26.0151909",
-        "customerReference": "J5226519",
-        "customersOff": "38",
-        "status": "Planned Outage Execution",
-        "type": "Planned",
-        "resolvedFlag": "false",
-        "showOutageFlag": "true",
-        "symptoms": [],
-        "cause": "Essential Maintenance",
-        "startTime": "2026-12-04T09:11:22",
-        "etr": "2026-12-04T17:00:00",
-        "plannedStartTime": "2026-12-04T08:00:00",
-        "plannedEndTime": "2026-12-04T17:00:00",
-        "lastUpdateTime": "2026-12-04T09:12:21"
-      },
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              144.76976613859998,
-              -37.61605457541699
-            ],
-            [
-              144.76961162554701,
-              -37.615989540301555
-            ],
-            [
-              144.76958414896387,
-              -37.615957849632224
-            ],
-            [
-              144.76958346328152,
-              -37.615919408655245
-            ],
-            [
-              144.77032312995934,
-              -37.61477903784434
-            ],
-            [
-              144.7703559625428,
-              -37.6147518405611
-            ],
-            [
-              144.7704331388046,
-              -37.61474931661743
-            ],
-            [
-              144.7718174138911,
-              -37.615262587530424
-            ],
-            [
-              144.77186116137187,
-              -37.61530119655178
-            ],
-            [
-              144.77186259082367,
-              -37.615340554273075
-            ],
-            [
-              144.77146464935575,
-              -37.616468634272756
-            ],
-            [
-              144.7714135544024,
-              -37.616512856479304
-            ],
-            [
-              144.77058776911963,
-              -37.61638984340132
-            ],
-            [
-              144.76976613859998,
-              -37.61605457541699
-            ]
-          ]
-        ]
-      }
-    },
-    "ImpactedArea": [
-      [
-        {
-          "Latitude": -37.61605457541699,
-          "Longitude": 144.76976613859998
-        },
-        {
-          "Latitude": -37.615989540301555,
-          "Longitude": 144.76961162554701
-        },
-        {
-          "Latitude": -37.615957849632224,
-          "Longitude": 144.76958414896387
-        },
-        {
-          "Latitude": -37.615919408655245,
-          "Longitude": 144.76958346328152
-        },
-        {
-          "Latitude": -37.61477903784434,
-          "Longitude": 144.77032312995934
-        },
-        {
-          "Latitude": -37.6147518405611,
-          "Longitude": 144.7703559625428
-        },
-        {
-          "Latitude": -37.61474931661743,
-          "Longitude": 144.7704331388046
-        },
-        {
-          "Latitude": -37.615262587530424,
-          "Longitude": 144.7718174138911
-        },
-        {
-          "Latitude": -37.61530119655178,
-          "Longitude": 144.77186116137187
-        },
-        {
-          "Latitude": -37.615340554273075,
-          "Longitude": 144.77186259082367
-        },
-        {
-          "Latitude": -37.616468634272756,
-          "Longitude": 144.77146464935575
-        },
-        {
-          "Latitude": -37.616512856479304,
-          "Longitude": 144.7714135544024
-        },
-        {
-          "Latitude": -37.61638984340132,
-          "Longitude": 144.77058776911963
-        },
-        {
-          "Latitude": -37.61605457541699,
-          "Longitude": 144.76976613859998
-        }
-      ]
-    ],
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
-    "FeedReceivedTime": "2026-12-04T02:20:19.045Z",
-    "History": null
-  },
-  {
-    "PlannedStartTime": "2026-12-03T18:30:00",
-    "PlannedEndTime": "2026-12-03T23:30:00",
-    "EventId": "J.26.0151965",
-    "Type": "Planned",
     "Status": "Complete",
     "Cause": "Essential Maintenance",
-    "StartTime": "2026-12-03T19:04:32",
-    "RestorationTime": "2026-12-03T20:37:20",
-    "ImpactedCustomers": 1,
+    "StartTime": "2026-12-04T08:25:22",
+    "RestorationTime": "2026-12-04T15:02:14",
+    "ImpactedCustomers": 38,
     "LocationGeoJson": null,
     "Location": null,
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T02:22:41.060Z",
-    "FeedReceivedTime": "2026-12-04T02:20:19.250Z",
-    "History": []
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
+    "FeedReceivedTime": "2026-12-04T04:56:21.705Z",
+    "History": [
+      {
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "SUNBURY",
+            "PostCode": 3429,
+            "Streets": [
+              "CAHER WAY",
+              "EMLY DR",
+              "GRAYSTOWN ST",
+              "PALMATUM ST"
+            ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 38,
+            "eventId": "J.26.0151909",
+            "startTime": "2026-12-04T08:25:22",
+            "restoreTime": "2026-12-04T15:02:14",
+            "suburbs": [
+              {
+                "suburbName": "SUNBURY",
+                "postcode": 3429,
+                "streets": [
+                  "CAHER WAY",
+                  "EMLY DR",
+                  "GRAYSTOWN ST",
+                  "PALMATUM ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.76976613859998,
+                  -37.61605457541699
+                ],
+                [
+                  144.76961162554701,
+                  -37.615989540301555
+                ],
+                [
+                  144.76958414896387,
+                  -37.615957849632224
+                ],
+                [
+                  144.76958346328152,
+                  -37.615919408655245
+                ],
+                [
+                  144.77032312995934,
+                  -37.61477903784434
+                ],
+                [
+                  144.7703559625428,
+                  -37.6147518405611
+                ],
+                [
+                  144.7704331388046,
+                  -37.61474931661743
+                ],
+                [
+                  144.7718174138911,
+                  -37.615262587530424
+                ],
+                [
+                  144.77186116137187,
+                  -37.61530119655178
+                ],
+                [
+                  144.77186259082367,
+                  -37.615340554273075
+                ],
+                [
+                  144.77146464935575,
+                  -37.616468634272756
+                ],
+                [
+                  144.7714135544024,
+                  -37.616512856479304
+                ],
+                [
+                  144.77058776911963,
+                  -37.61638984340132
+                ],
+                [
+                  144.76976613859998,
+                  -37.61605457541699
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.61605457541699,
+              "Longitude": 144.76976613859998
+            },
+            {
+              "Latitude": -37.615989540301555,
+              "Longitude": 144.76961162554701
+            },
+            {
+              "Latitude": -37.615957849632224,
+              "Longitude": 144.76958414896387
+            },
+            {
+              "Latitude": -37.615919408655245,
+              "Longitude": 144.76958346328152
+            },
+            {
+              "Latitude": -37.61477903784434,
+              "Longitude": 144.77032312995934
+            },
+            {
+              "Latitude": -37.6147518405611,
+              "Longitude": 144.7703559625428
+            },
+            {
+              "Latitude": -37.61474931661743,
+              "Longitude": 144.7704331388046
+            },
+            {
+              "Latitude": -37.615262587530424,
+              "Longitude": 144.7718174138911
+            },
+            {
+              "Latitude": -37.61530119655178,
+              "Longitude": 144.77186116137187
+            },
+            {
+              "Latitude": -37.615340554273075,
+              "Longitude": 144.77186259082367
+            },
+            {
+              "Latitude": -37.616468634272756,
+              "Longitude": 144.77146464935575
+            },
+            {
+              "Latitude": -37.616512856479304,
+              "Longitude": 144.7714135544024
+            },
+            {
+              "Latitude": -37.61638984340132,
+              "Longitude": 144.77058776911963
+            },
+            {
+              "Latitude": -37.61605457541699,
+              "Longitude": 144.76976613859998
+            }
+          ]
+        ],
+        "RestorationTime": "2026-12-04T15:02:14",
+        "ImpactedCustomers": 38,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 38,
+            "eventId": "J.26.0151909",
+            "startTime": "2026-12-04T08:25:22",
+            "restoreTime": "2026-12-04T15:02:14",
+            "suburbs": [
+              {
+                "suburbName": "SUNBURY",
+                "postcode": 3429,
+                "streets": [
+                  "CAHER WAY",
+                  "EMLY DR",
+                  "GRAYSTOWN ST",
+                  "PALMATUM ST"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.7707230270526,
+              -37.61563108654836
+            ]
+          }
+        },
+        "Location": {
+          "Latitude": -37.61563108654836,
+          "Longitude": 144.7707230270526
+        }
+      }
+    ]
+  },
+  {
+    "EstimatedRestorationTime": "2026-12-04T14:33:37",
+    "DispatchedTime": null,
+    "EventId": "J.26.0153471",
+    "Type": "Unplanned",
+    "Status": "In Progress (ZM10)",
+    "Cause": "Under Investigation",
+    "StartTime": "2026-12-04T10:33:34",
+    "RestorationTime": "2026-12-04T17:01:35",
+    "ImpactedCustomers": 0,
+    "LocationGeoJson": null,
+    "Location": null,
+    "ImpactedSuburbs": [],
+    "ImpactedAreaGeoJson": null,
+    "ImpactedArea": null,
+    "LastUpdatedTime": "2026-12-04T10:40:32.963Z",
+    "FeedReceivedTime": "2026-12-04T06:29:37.861Z",
+    "History": [
+      {
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "NEWPORT",
+            "PostCode": 3015,
+            "Streets": [
+              "HIGH ST",
+              "HOME RD"
+            ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 19,
+            "eventId": "J.26.0153471",
+            "startTime": "2026-12-04T10:33:34",
+            "restoreTime": "2026-12-04T15:35:53",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "HIGH ST",
+                  "HOME RD"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.88471209726532,
+                  -37.83926255293274
+                ],
+                [
+                  144.88451612120562,
+                  -37.83923966374322
+                ],
+                [
+                  144.88445583681718,
+                  -37.83920531969574
+                ],
+                [
+                  144.88443386724546,
+                  -37.839169887438
+                ],
+                [
+                  144.88449331561696,
+                  -37.838776450702774
+                ],
+                [
+                  144.88453683622814,
+                  -37.83872876028938
+                ],
+                [
+                  144.88458177052334,
+                  -37.83871139426319
+                ],
+                [
+                  144.88782331911017,
+                  -37.839049712595916
+                ],
+                [
+                  144.88789092549177,
+                  -37.83907411893956
+                ],
+                [
+                  144.8879340180624,
+                  -37.83914362742462
+                ],
+                [
+                  144.88790645863617,
+                  -37.839303778724165
+                ],
+                [
+                  144.88785789378485,
+                  -37.83935337127996
+                ],
+                [
+                  144.88728081306803,
+                  -37.839535253010126
+                ],
+                [
+                  144.88471209726532,
+                  -37.83926255293274
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.83926255293274,
+              "Longitude": 144.88471209726532
+            },
+            {
+              "Latitude": -37.83923966374322,
+              "Longitude": 144.88451612120562
+            },
+            {
+              "Latitude": -37.83920531969574,
+              "Longitude": 144.88445583681718
+            },
+            {
+              "Latitude": -37.839169887438,
+              "Longitude": 144.88443386724546
+            },
+            {
+              "Latitude": -37.838776450702774,
+              "Longitude": 144.88449331561696
+            },
+            {
+              "Latitude": -37.83872876028938,
+              "Longitude": 144.88453683622814
+            },
+            {
+              "Latitude": -37.83871139426319,
+              "Longitude": 144.88458177052334
+            },
+            {
+              "Latitude": -37.839049712595916,
+              "Longitude": 144.88782331911017
+            },
+            {
+              "Latitude": -37.83907411893956,
+              "Longitude": 144.88789092549177
+            },
+            {
+              "Latitude": -37.83914362742462,
+              "Longitude": 144.8879340180624
+            },
+            {
+              "Latitude": -37.839303778724165,
+              "Longitude": 144.88790645863617
+            },
+            {
+              "Latitude": -37.83935337127996,
+              "Longitude": 144.88785789378485
+            },
+            {
+              "Latitude": -37.839535253010126,
+              "Longitude": 144.88728081306803
+            },
+            {
+              "Latitude": -37.83926255293274,
+              "Longitude": 144.88471209726532
+            }
+          ]
+        ],
+        "RestorationTime": "2026-12-04T15:35:53",
+        "ImpactedCustomers": 19,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 19,
+            "eventId": "J.26.0153471",
+            "startTime": "2026-12-04T10:33:34",
+            "restoreTime": "2026-12-04T15:35:53",
+            "suburbs": [
+              {
+                "suburbName": "NEWPORT",
+                "postcode": 3015,
+                "streets": [
+                  "HIGH ST",
+                  "HOME RD"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.88618394265393,
+              -37.839123323636656
+            ]
+          }
+        },
+        "Location": {
+          "Latitude": -37.839123323636656,
+          "Longitude": 144.88618394265393
+        }
+      }
+    ]
   }
 ]
