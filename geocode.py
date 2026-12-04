@@ -880,11 +880,3 @@ class VicmapGeocoder:
         for r in results.values():
             r.pop("_rank", None)
         return results, asked
-
-
-def dump_site(site: Site) -> str:
-    """One line for a run log."""
-    p = site.parsed
-    return json.dumps({"kind": p.kind, "number": p.number, "road": p.road.label() if p.road else "",
-                       "cross": p.cross.label() if p.cross else "", "place": p.place,
-                       "localities": site.localities, "postcode": site.postcode})

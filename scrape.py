@@ -910,12 +910,19 @@ def _same_road(site, osm_road: str) -> bool:
     return any(names & {squash(v) for v in r.name_variants()} for r in ours)
 
 
-def _classify_nominatim(r, site, by_name: bool = False) -> dict | None:
+def _classify_nominatim(r, site, mode: str = "address") -> dict | None:
     """Turn an OpenStreetMap search hit into a pin, or None when the hit is
-    only an area (the suburb itself) or is in the wrong place. by_name: the
-    search was for the business, not the address. A suburb can have three
-    7-Elevens, so such a hit only counts when it stands on the road the
-    address names (or the address names no road at all)."""
+    only an area (the suburb itself) or is in the wrong place.
+
+    mode says what was searched for, which decides how the hit is checked:
+      address / street  the hit must be on the road the address names, and a
+                        hit at a different house number only gives the street
+      name              the business by name. A suburb can have three
+                        7-Elevens, so the hit must stand on the road the
+                        address names (when it names one)
+      place             a centre or building by name ("Westfield Knox"): it is
+                        the place itself, whatever road OpenStreetMap files it on
+    """
     try:
         lat, lng = float(r["lat"]), float(r["lon"])
     except (KeyError, TypeError, ValueError):
@@ -933,9 +940,17 @@ def _classify_nominatim(r, site, by_name: bool = False) -> dict | None:
             return None                               # right name, wrong part of the State
     elif site.postcode and addr.get("postcode") and str(addr.get("postcode")) != site.postcode:
         return None
-    if by_name and (site.parsed.road or site.parsed.cross) and not _same_road(site, addr.get("road")):
+    names_road = bool(site.parsed.road or site.parsed.cross)
+    if mode == "name" and names_road and not _same_road(site, addr.get("road")):
+        return None
+    if mode in ("address", "street") and names_road and addr.get("road") and not _same_road(site, addr.get("road")):
         return None
     precision = "street" if cls == "highway" else "address"
+    if mode == "address" and precision == "address" and site.parsed.number and addr.get("house_number"):
+        m = re.match(r"\d+", str(addr["house_number"]))
+        first, last = site.parsed.number
+        if m and not (first - 2 <= int(m.group()) <= last + 2):
+            precision = "street"                      # right road, somebody else's building
     label = ", ".join(x for x in (
         " ".join(y for y in (addr.get("house_number"), addr.get("road")) if y),
         addr.get("suburb") or addr.get("town") or addr.get("city") or addr.get("village") or "",
@@ -963,24 +978,24 @@ def nominatim_locate(site, budget: list) -> dict | None:
     Raises OsmUnavailable when a search could not be made."""
     p = site.parsed
     tail = ", ".join(x for x in (site.suburb, site.postcode, "Victoria" if site.in_victoria else "", "Australia") if x)
-    queries = []                                   # (text, searched by business name?)
+    queries = []                                   # (text, what was searched for)
     if p.kind == "address" and p.road:
-        queries.append((f"{p.number[0]} {p.road.label()}, {tail}", False))
+        queries.append((f"{p.number[0]} {p.road.label()}, {tail}", "address"))
     if p.place:
         place = re.sub(r"\bS/?C\b\.?", "Shopping Centre", p.place, flags=re.IGNORECASE)
-        queries.append((f"{place}, {tail}", False))
+        queries.append((f"{place}, {tail}", "place"))
     brand = _site_brand(site)
     if brand and site.suburb:
-        queries.append((f"{brand}, {tail}", True))
+        queries.append((f"{brand}, {tail}", "name"))
     if p.kind in ("street", "corner") and p.road and not brand:
-        queries.append((f"{p.road.label()}, {tail}", False))
+        queries.append((f"{p.road.label()}, {tail}", "street"))
     best = None
-    for q, by_name in queries[:3]:
+    for q, mode in queries[:3]:
         if budget[0] <= 0:
             break
         budget[0] -= 1
         print(f"[geocode-osm] {site.name}: {q}", flush=True)
-        res = _classify_nominatim(nominatim(q, retries=1, details=True, strict=True) or {}, site, by_name)
+        res = _classify_nominatim(nominatim(q, retries=1, details=True, strict=True) or {}, site, mode)
         if res and res["geocoded"] == "address":
             return res
         best = best or res

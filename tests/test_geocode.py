@@ -578,10 +578,20 @@ class Ladder(unittest.TestCase):
         on_main = {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "chemist", "name": "Chemist Warehouse",
                    "address": {"road": "Main Road", "suburb": "Lower Plenty", "postcode": "3093"}}
         elsewhere = {**on_main, "address": {"road": "Para Road", "suburb": "Lower Plenty", "postcode": "3093"}}
-        self.assertEqual(scrape._classify_nominatim(on_main, site, by_name=True)["geocoded"], "address")
-        self.assertIsNone(scrape._classify_nominatim(elsewhere, site, by_name=True))
+        self.assertEqual(scrape._classify_nominatim(on_main, site, "name")["geocoded"], "address")
+        self.assertIsNone(scrape._classify_nominatim(elsewhere, site, "name"))
         # with no road in the address at all, the named premises is all there is to go on
-        self.assertIsNotNone(scrape._classify_nominatim(elsewhere, lower_plenty("Shop 2, Plaza"), by_name=True))
+        self.assertIsNotNone(scrape._classify_nominatim(elsewhere, lower_plenty("Shop 2, Plaza"), "name"))
+
+    def test_an_address_search_that_lands_on_another_building_only_gives_the_street(self):
+        site = lower_plenty()                                         # 45 to 49 Main Road
+        hit = lambda number, road="Main Road": {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "supermarket",  # noqa: E731
+                                                "address": {"house_number": number, "road": road, "suburb": "Lower Plenty", "postcode": "3093"}}
+        self.assertEqual(scrape._classify_nominatim(hit("45"), site)["geocoded"], "address")
+        self.assertEqual(scrape._classify_nominatim(hit("312"), site)["geocoded"], "street")
+        self.assertIsNone(scrape._classify_nominatim(hit("45", "Para Road"), site))
+        # a centre searched for by name is the place itself, whatever road it is filed on
+        self.assertEqual(scrape._classify_nominatim(hit("1", "Para Road"), site, "place")["geocoded"], "address")
 
     def test_a_hit_in_the_wrong_part_of_the_state_is_refused(self):
         site = lower_plenty()

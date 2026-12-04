@@ -297,7 +297,7 @@ def _drop_service_road(piece: str) -> str:
 
 
 _RE_LOCALITY_TAIL = re.compile(
-    rf",\s*(?P<suburb>[A-Za-z][A-Za-z .'\-]+?),?\s+(?:VIC|VICTORIA)\b\.?,?\s*(?P<postcode>\d{{4}})?(?:,?\s*AUSTRALIA)?\s*$",
+    r",\s*(?P<suburb>[A-Za-z][A-Za-z .'\-]+?),?\s+(?:VIC|VICTORIA)\b\.?,?\s*(?P<postcode>\d{4})?(?:,?\s*AUSTRALIA)?\s*$",
     re.IGNORECASE)
 
 
