@@ -512,6 +512,8 @@ function focusClientFromUrl() {
       ? entry.client.name + ' has a planned outage outside the current duration or date filter. Shown as a grey pin.'
       : entry.client.name + ' is not in a planned outage right now. Shown as a grey pin for reference.');
   }
+  // The note above has just made the header taller: measure again so the popup clears it.
+  if (marker.getPopup()) Object.assign(marker.getPopup().options, popupOptions());
   map.setView(marker.getLatLng(), 16, { animate: false });
   setTimeout(() => marker.openPopup(), 400);
 }

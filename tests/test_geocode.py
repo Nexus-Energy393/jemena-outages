@@ -822,6 +822,48 @@ class SharedBuildings(unittest.TestCase):
         self.assertEqual(osm["name"], "McDonald's Lower Plenty Shopping Centre")
 
 
+class HoldingLeadChanges(unittest.TestCase):
+    """NEXY_HOLD_CHANGES: the roll-out brake. Existing leads carry on; nothing new opens, nothing closes."""
+
+    class FakeNexy(nexy_leads.NexyClient):
+        def __init__(self, existing):
+            super().__init__()
+            self.secret, self.dry_run, self.existing, self.pushed = "x", False, existing, []
+
+        def statuses(self, ids):
+            return {i: self.existing[i] for i in ids if i in self.existing}
+
+        def push(self, payload):
+            self.pushed.append(payload["externalId"])
+            return {"leadId": "L-" + payload["externalId"], "status": "NEW"}
+
+    def sync(self, affected, existing, hold):
+        fake = self.FakeNexy(existing)
+        fake.hold_changes = hold
+        with mock.patch.object(nexy_leads, "NexyClient", return_value=fake):
+            return nexy_leads.sync_to_nexy(affected), fake.pushed
+
+    def rows(self):
+        new_site = match(client(-37.740, 145.115, client_id="orgNEW"))                       # inside the zone, no lead yet
+        old_site = match(client(-37.741, 145.116, client_id="orgOLD"))                       # inside the zone, lead exists
+        was = {"lat": -37.7388437, "lng": 145.116224, "at": "2026-12-04"}
+        moved = match(client(-37.728229, 145.11096, was=was, client_id="orgMOVED"))          # pin corrected, now outside
+        return new_site + old_site + moved
+
+    EXISTING = {"orgOLD::INCD-139645-W": {"exists": True, "status": "CONTACTED", "leadId": "L1"},
+                "orgMOVED::INCD-139645-W": {"exists": True, "status": "NEW", "leadId": "L2"}}
+
+    def test_held(self):
+        summary, pushed = self.sync(self.rows(), self.EXISTING, hold=True)
+        self.assertEqual(pushed, ["orgOLD::INCD-139645-W"])                                  # only the existing lead is refreshed
+        self.assertEqual((summary["held_new"], summary["held_closures"], summary["created"], summary["retracted"]), (1, 1, 0, 0))
+
+    def test_released(self):
+        summary, pushed = self.sync(self.rows(), self.EXISTING, hold=False)
+        self.assertEqual(sorted(pushed), ["orgMOVED::INCD-139645-W", "orgNEW::INCD-139645-W", "orgOLD::INCD-139645-W"])
+        self.assertEqual((summary["held_new"], summary["held_closures"], summary["retracted"]), (0, 0, 1))
+
+
 class AddressCheckReport(unittest.TestCase):
     def test_lists_only_the_sites_that_need_fixing(self):
         import csv

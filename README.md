@@ -217,6 +217,7 @@ Configuration (repo **Settings → Secrets and variables → Actions**):
 | `NEXY_MIN_HOURS` | variable, default `6` | Minimum outage hours for a lead |
 | `NEXY_MAX_DAYS_AHEAD` | variable, default `21` | Don't create leads for outages further out than this |
 | `NEXY_SITES_URL` | variable, optional | Override the watch-list endpoint (defaults to `<CRM_BASE_URL>/api/intake/monitored-sites`) |
+| `NEXY_HOLD_CHANGES` | variable, default `true` (Dec 2026 roll-out) | `true` = existing leads keep being refreshed, but no new lead is opened and none is closed for a withdrawn match; the run log lists what is held. Set to `false` to release |
 | `VICMAP_TIME_BUDGET` | variable, default `420` | Seconds a run may spend asking the address register about new sites |
 | `GEOCODE_BUDGET` | variable, default `200` | OpenStreetMap lookups a run may make for sites the register could not place |
 

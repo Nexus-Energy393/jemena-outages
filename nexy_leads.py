@@ -30,6 +30,13 @@ Configuration (GitHub repo secrets / vars):
     NEXY_MIN_HOURS        optional - default 6.0 (per-client min_outage_hours wins)
     NEXY_MAX_DAYS_AHEAD   optional - default 21; leads further out aren't created
                                      (don't reach out before the utility notifies)
+    NEXY_HOLD_CHANGES     optional - 'true' = keep refreshing the leads that
+                                     exist (and closing them when an outage is
+                                     cancelled) but open no new lead and close
+                                     none for a withdrawn match. The run log
+                                     lists what is being held. For rolling out
+                                     a change to how sites are matched: look at
+                                     the list, then switch it off.
     MAP_BASE_URL          optional - default https://outages.nexusenergy.au
 """
 from __future__ import annotations
@@ -71,6 +78,7 @@ class NexyClient:
         self.secret = os.environ.get("NEXY_INTAKE_SECRET", "").strip()
         self.url = os.environ.get("NEXY_INTAKE_URL", DEFAULT_INTAKE_URL).strip().rstrip("/")
         self.dry_run = os.environ.get("NEXY_DRY_RUN", "true").lower() != "false"
+        self.hold_changes = os.environ.get("NEXY_HOLD_CHANGES", "false").strip().lower() == "true"
         self.min_hours = float(os.environ.get("NEXY_MIN_HOURS", "6.0"))
         try:
             self.max_days_ahead = int(os.environ.get("NEXY_MAX_DAYS_AHEAD", "21"))
@@ -317,7 +325,10 @@ def sync_to_nexy(affected):
       not_affected_client_ids [client_id] the rep dismissed (hidden from map)."""
     nexy = NexyClient()
     summary = {"created": 0, "updated": 0, "cancelled": 0, "retracted": 0, "skipped": 0, "errors": 0,
+               "held_new": 0, "held_closures": 0, "holding": nexy.hold_changes,
                "configured": nexy.configured, "not_affected_client_ids": [], "client_lead_ids": {}}
+    held_new: list[str] = []
+    held_closures: list[str] = []
     if not nexy.configured:
         print("[nexy] not configured (no NEXY_INTAKE_SECRET set); skipping", flush=True)
         return summary
@@ -363,6 +374,10 @@ def sync_to_nexy(affected):
                 continue
             if is_new or st.get("status") not in OPEN_STATUSES:
                 continue
+            if nexy.hold_changes:
+                summary["held_closures"] += 1
+                held_closures.append(f"{opp.get('client')} ({opp.get('outageDate', '')}, lead is {st.get('status')}): {why}")
+                continue
             try:
                 nexy.push(opp)
                 summary["retracted"] += 1
@@ -374,6 +389,12 @@ def sync_to_nexy(affected):
 
         if is_new and cid in dismissed_clients and not cancelled_only:
             summary["skipped"] += 1
+            continue
+
+        if nexy.hold_changes and is_new and not cancelled_only and not nexy.dry_run:
+            summary["held_new"] += 1
+            held_new.append(f"{opp.get('client')} | {opp.get('network')} | {opp.get('outageDate', '')} "
+                            f"{opp.get('timeOff', '')} | {opp.get('durationHours')} h | {opp.get('matchBasis')}")
             continue
 
         if nexy.dry_run:
@@ -423,6 +444,14 @@ def sync_to_nexy(affected):
 
     summary["client_lead_ids"] = client_lead
     summary["not_affected_client_ids"] = sorted(dismissed_clients)
+
+    if nexy.hold_changes:
+        print(f"[nexy] HOLDING (NEXY_HOLD_CHANGES=true): {len(held_new)} new lead(s) not opened, "
+              f"{len(held_closures)} open lead(s) not closed. Existing leads refreshed as usual.", flush=True)
+        for line in sorted(held_new):
+            print(f"[nexy] held, would open: {line}", flush=True)
+        for line in sorted(held_closures):
+            print(f"[nexy] held, would close: {line}", flush=True)
 
     view = {k: v for k, v in summary.items() if k != "client_lead_ids"}
     print(f"[nexy] summary: {view}", flush=True)

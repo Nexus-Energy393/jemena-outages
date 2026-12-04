@@ -24,6 +24,10 @@ on:
         description: "OpenStreetMap lookups this run may make for sites the address register could not place (blank = 200)"
         required: false
         default: ""
+      hold_changes:
+        description: "true/false: open no new leads and close none for withdrawn matches (blank = the NEXY_HOLD_CHANGES variable)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -79,6 +83,12 @@ jobs:
           # Site lookups: seconds for the address register, lookups for OpenStreetMap.
           VICMAP_TIME_BUDGET: ${{ vars.VICMAP_TIME_BUDGET || '420' }}
           GEOCODE_BUDGET: ${{ github.event.inputs.geocode_budget || vars.GEOCODE_BUDGET || '200' }}
+          # Dec 2026 roll-out of register-based pins: existing leads keep being
+          # refreshed, but no lead is opened or closed on the strength of the
+          # new pins until Justin has seen the list (it is in the run log).
+          # To release: set the repo variable NEXY_HOLD_CHANGES to false, or
+          # change the default below.
+          NEXY_HOLD_CHANGES: ${{ github.event.inputs.hold_changes || vars.NEXY_HOLD_CHANGES || 'true' }}
           MAP_BASE_URL: ${{ vars.MAP_BASE_URL || 'https://outages.nexusenergy.au' }}
         run: python scrape.py
 
@@ -135,4 +145,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "Re-dispatching update.yml on $GITHUB_REF_NAME as retry"
-          gh workflow run update.yml --ref "$GITHUB_REF_NAME" -f is_retry=true
+          # A retry of a manual run keeps that run's choices. Without this, the
+          # retry of a dry run would have been a live one.
+          gh workflow run update.yml --ref "$GITHUB_REF_NAME" -f is_retry=true \
+            -f dry_run="${{ github.event.inputs.dry_run || 'false' }}" \
+            -f geocode_budget="${{ github.event.inputs.geocode_budget }}" \
+            -f hold_changes="${{ github.event.inputs.hold_changes }}"
