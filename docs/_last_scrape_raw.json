@@ -222,247 +222,9 @@
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-01T03:04:28.039Z",
     "History": null
-  },
-  {
-    "PlannedStartTime": "2026-12-03T08:00:00",
-    "PlannedEndTime": "2026-12-03T17:30:00",
-    "EventId": "J.26.0150775",
-    "Type": "Planned",
-    "Status": "Complete",
-    "Cause": "Essential Maintenance",
-    "StartTime": "2026-12-03T08:18:41",
-    "RestorationTime": "2026-12-03T12:06:46",
-    "ImpactedCustomers": 87,
-    "LocationGeoJson": null,
-    "Location": null,
-    "ImpactedSuburbs": [],
-    "ImpactedAreaGeoJson": null,
-    "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
-    "FeedReceivedTime": "2026-12-03T01:44:22.201Z",
-    "History": [
-      {
-        "ImpactedSuburbs": [
-          {
-            "SuburbName": "YARRAVILLE",
-            "PostCode": 3013,
-            "Streets": [
-              "ANDERSON ST",
-              "ELIZABETH ST",
-              "ELIZABETH STREET",
-              "POWELL STREET"
-            ]
-          }
-        ],
-        "ImpactedAreaGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 87,
-            "eventId": "J.26.0150775",
-            "startTime": "2026-12-03T08:18:41",
-            "restoreTime": "2026-12-03T12:06:46",
-            "suburbs": [
-              {
-                "suburbName": "YARRAVILLE",
-                "postcode": 3013,
-                "streets": [
-                  "ANDERSON ST",
-                  "ELIZABETH ST",
-                  "ELIZABETH STREET",
-                  "POWELL STREET"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Polygon",
-            "coordinates": [
-              [
-                [
-                  144.88316227341545,
-                  -37.817170126536
-                ],
-                [
-                  144.8830481966587,
-                  -37.8161841768961
-                ],
-                [
-                  144.88310789104898,
-                  -37.81586377405802
-                ],
-                [
-                  144.88315848440237,
-                  -37.81580759600849
-                ],
-                [
-                  144.88321036440072,
-                  -37.81578605165515
-                ],
-                [
-                  144.88462526002766,
-                  -37.81544790274572
-                ],
-                [
-                  144.8871058950809,
-                  -37.815770434171725
-                ],
-                [
-                  144.88728239745586,
-                  -37.81583140467863
-                ],
-                [
-                  144.88734562406484,
-                  -37.81590562847603
-                ],
-                [
-                  144.88729484788718,
-                  -37.8162209740177
-                ],
-                [
-                  144.887109017753,
-                  -37.81661726044053
-                ],
-                [
-                  144.88679717637064,
-                  -37.81693034763693
-                ],
-                [
-                  144.8867310717906,
-                  -37.81696804945888
-                ],
-                [
-                  144.88377417010886,
-                  -37.81784815133209
-                ],
-                [
-                  144.8835783746706,
-                  -37.81782439430915
-                ],
-                [
-                  144.8835037961908,
-                  -37.81777935342996
-                ],
-                [
-                  144.88316227341545,
-                  -37.817170126536
-                ]
-              ]
-            ]
-          }
-        },
-        "ImpactedArea": [
-          [
-            {
-              "Latitude": -37.817170126536,
-              "Longitude": 144.88316227341545
-            },
-            {
-              "Latitude": -37.8161841768961,
-              "Longitude": 144.8830481966587
-            },
-            {
-              "Latitude": -37.81586377405802,
-              "Longitude": 144.88310789104898
-            },
-            {
-              "Latitude": -37.81580759600849,
-              "Longitude": 144.88315848440237
-            },
-            {
-              "Latitude": -37.81578605165515,
-              "Longitude": 144.88321036440072
-            },
-            {
-              "Latitude": -37.81544790274572,
-              "Longitude": 144.88462526002766
-            },
-            {
-              "Latitude": -37.815770434171725,
-              "Longitude": 144.8871058950809
-            },
-            {
-              "Latitude": -37.81583140467863,
-              "Longitude": 144.88728239745586
-            },
-            {
-              "Latitude": -37.81590562847603,
-              "Longitude": 144.88734562406484
-            },
-            {
-              "Latitude": -37.8162209740177,
-              "Longitude": 144.88729484788718
-            },
-            {
-              "Latitude": -37.81661726044053,
-              "Longitude": 144.887109017753
-            },
-            {
-              "Latitude": -37.81693034763693,
-              "Longitude": 144.88679717637064
-            },
-            {
-              "Latitude": -37.81696804945888,
-              "Longitude": 144.8867310717906
-            },
-            {
-              "Latitude": -37.81784815133209,
-              "Longitude": 144.88377417010886
-            },
-            {
-              "Latitude": -37.81782439430915,
-              "Longitude": 144.8835783746706
-            },
-            {
-              "Latitude": -37.81777935342996,
-              "Longitude": 144.8835037961908
-            },
-            {
-              "Latitude": -37.817170126536,
-              "Longitude": 144.88316227341545
-            }
-          ]
-        ],
-        "RestorationTime": "2026-12-03T12:06:46",
-        "ImpactedCustomers": 87,
-        "LocationGeoJson": {
-          "type": "Feature",
-          "properties": {
-            "type": "Historical",
-            "customersOff": 87,
-            "eventId": "J.26.0150775",
-            "startTime": "2026-12-03T08:18:41",
-            "restoreTime": "2026-12-03T12:06:46",
-            "suburbs": [
-              {
-                "suburbName": "YARRAVILLE",
-                "postcode": 3013,
-                "streets": [
-                  "ANDERSON ST",
-                  "ELIZABETH ST",
-                  "ELIZABETH STREET",
-                  "POWELL STREET"
-                ]
-              }
-            ]
-          },
-          "geometry": {
-            "type": "Point",
-            "coordinates": [
-              144.88519691036177,
-              -37.81664802703891
-            ]
-          }
-        },
-        "Location": {
-          "Latitude": -37.81664802703891,
-          "Longitude": 144.88519691036177
-        }
-      }
-    ]
   },
   {
     "PlannedStartTime": "2026-12-03T07:30:00",
@@ -479,7 +241,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-03T02:14:34.612Z",
     "History": [
       {
@@ -748,7 +510,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-03T03:25:18.330Z",
     "History": [
       {
@@ -1015,7 +777,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-03T03:35:24.450Z",
     "History": [
       {
@@ -1220,7 +982,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-03T23:33:59.575Z",
     "History": [
       {
@@ -1412,7 +1174,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-04T00:05:23.844Z",
     "History": [
       {
@@ -1676,7 +1438,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-04T00:58:12.576Z",
     "History": [
       {
@@ -2335,7 +2097,7 @@
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-04T01:26:20.649Z",
     "History": null
   },
@@ -2670,7 +2432,7 @@
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-04T01:29:52.335Z",
     "History": [
       {
@@ -2867,7 +2629,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
+    "LastUpdatedTime": "2026-12-04T02:08:37.158Z",
     "FeedReceivedTime": "2026-12-04T01:45:01.345Z",
     "History": [
       {
@@ -3354,8 +3116,8 @@
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-04T01:54:30.537Z",
-    "FeedReceivedTime": "2026-12-04T01:50:02.900Z",
+    "LastUpdatedTime": "2026-12-04T13:10:14",
+    "FeedReceivedTime": "2026-12-04T02:10:15.014Z",
     "History": null
   },
   {
@@ -3373,8 +3135,8 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-04T12:55:07",
-    "FeedReceivedTime": "2026-12-04T01:55:07.831Z",
+    "LastUpdatedTime": "2026-12-04T13:10:14",
+    "FeedReceivedTime": "2026-12-04T02:10:15.228Z",
     "History": []
   }
 ]
