@@ -117,6 +117,7 @@ class AddressParsing(unittest.TestCase):
                          ("Chadstone", "3148"))
         self.assertEqual(addressing.locality_variants("MT ELIZA"), ["MT ELIZA", "MOUNT ELIZA"])
         self.assertEqual(addressing.locality_variants("Keysborough South"), ["KEYSBOROUGH SOUTH", "KEYSBOROUGH"])
+        self.assertIn("NARRE WARREN SOUTH", addressing.locality_variants("Narre-Warren South"))
 
     def test_street_for_matching_is_blank_for_corners(self):
         self.assertEqual(addressing.street_for_matching("292-298 Sydney Road, BRUNSWICK, 3056", "BRUNSWICK", "3056"), "Sydney Road")
@@ -242,6 +243,28 @@ class AddressPoints(unittest.TestCase):
         res = geocode.resolve_from_address_rows(site, [addr(110, None, "BELL", "STREET", "HEIDELBERG HEIGHTS", "3081", -37.753, 145.052),
                                                        addr(130, None, "BELL", "STREET", "HEIDELBERG HEIGHTS", "3081", -37.753, 145.051)])
         self.assertEqual(res["geocoded"], "street")
+
+    def test_the_same_number_in_two_neighbouring_suburbs(self):
+        # 191 Canterbury Road exists in Heathmont and in Bayswater North. The CRM says "Bayswater 3153".
+        areas = Areas({"BAYSWATER": [-37.8596, 145.2383, -37.8335, 145.2873], "BAYSWATER NORTH": [-37.8379, 145.2588, -37.8133, 145.3058],
+                       "HEATHMONT": [-37.84, 145.23, -37.82, 145.26]}, {"3153": [-37.86, 145.238, -37.813, 145.306]}, "2026-12-04")
+        heathmont = addr(191, None, "CANTERBURY", "ROAD", "HEATHMONT", "3135", -37.8321, 145.2416)
+        bays_nth = addr(191, None, "CANTERBURY", "ROAD", "BAYSWATER NORTH", "3153", -37.8286, 145.2814)
+        site = Site.build("k", "SCA Bayswater", "191 Canterbury Road", "Bayswater", "3153", areas)
+        self.assertEqual(geocode.resolve_from_address_rows(site, [heathmont, bays_nth])["locality"], "BAYSWATER NORTH")
+        # with no postcode to go on, the suburb of the same family still wins
+        site = Site.build("k", "SCA Bayswater", "191 Canterbury Road", "Bayswater", "", areas)
+        self.assertEqual(geocode.resolve_from_address_rows(site, [heathmont, bays_nth])["locality"], "BAYSWATER NORTH")
+
+        # ...and a neighbour found in the first, tight look does not stop the wider look finding the right one
+        def fetch(layer, where, fields, box, geometry=True, distinct=False):
+            if layer != "address" or distinct:
+                return []
+            return [heathmont, bays_nth] if box[2] > -37.829 else [heathmont]
+        site = Site.build("k", "SCA Bayswater", "191 Canterbury Road", "Bayswater", "3153", areas)
+        res, _ = VicmapGeocoder(fetch=fetch, workers=1, log=lambda m: None).resolve([site])
+        self.assertEqual(res["k"]["locality"], "BAYSWATER NORTH")
+        self.assertNotIn("_rank", res["k"])
 
     def test_wrong_road_type_in_the_crm_is_tolerated_and_noted(self):
         res = geocode.resolve_from_address_rows(lower_plenty("45 Main Street"), MAIN_RD)
@@ -435,7 +458,7 @@ class GeocoderFlow(unittest.TestCase):
 
         def fetch(layer, where, fields, box, geometry=True, distinct=False):
             wheres.append(where)
-            if layer == "address" and "house_number_1>=" not in where and not distinct:
+            if layer == "address" and "house_number_1<=" not in where and not distinct:
                 raise geocode.VicmapError("Cannot perform query")   # what the CBD answers
             return MAIN_RD if layer == "address" and not distinct else []
 
@@ -443,7 +466,7 @@ class GeocoderFlow(unittest.TestCase):
         res, asked = g.resolve([lower_plenty()])
         self.assertEqual(res["k"]["geocoded"], "address")
         self.assertEqual(asked, {"k"})
-        self.assertTrue(any("house_number_1>=5 AND house_number_1<=89" in w for w in wheres))
+        self.assertTrue(any("house_number_1<=89 AND (house_number_1>=5 OR house_number_2>=5)" in w for w in wheres))
 
     def test_a_street_guess_is_not_kept_when_the_address_question_failed(self):
         def fetch(layer, where, fields, box, geometry=True, distinct=False):

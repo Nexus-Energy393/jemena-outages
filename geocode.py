@@ -339,8 +339,10 @@ def address_where(sites: list[Site], window: int = 0) -> str:
         clauses = []
         for s in sites:
             for (first, last), road in _site_targets(s):
-                c = (f"(road_name IN {_in(road.name_variants())} AND house_number_1>={max(0, first - window)} "
-                     f"AND house_number_1<={last + window})")
+                lo, hi = max(0, first - window), last + window
+                # house_number_2 too: "180-250" starts below the window and still covers number 230
+                c = (f"(road_name IN {_in(road.name_variants())} AND house_number_1<={hi} "
+                     f"AND (house_number_1>={lo} OR house_number_2>={lo}))")
                 if c not in clauses:
                     clauses.append(c)
         return f"blg_unit_id_1 IS NULL AND ({' OR '.join(clauses)})" if clauses else ""
@@ -356,16 +358,25 @@ def _address_label(h1: int, h2: int, key: tuple) -> str:
     return " ".join(x for x in (number, key[0], key[1], key[2], key[3], key[4]) if x)
 
 
+NEIGHBOUR_RANK = 3            # from here down a match is in a suburb the CRM did not name
+
+
 def _locality_rank(site: Site, locality: str, postcode: str) -> int:
-    """0 the stated suburb, 1 its other spelling, 2 the stated postcode,
-    3 a neighbour just over the boundary."""
+    """How well a register locality fits what the CRM says. Lower is better:
+    0 the stated suburb, 1 its other spelling, 2 the stated postcode,
+    3 a neighbour of the same family ("Bayswater" for Bayswater North,
+    "Heidelberg" for Heidelberg Heights), 4 any other neighbour."""
     if site.localities and locality == site.localities[0]:
         return 0
     if locality in site.localities:
         return 1
     if site.postcode and postcode == site.postcode:
         return 2
-    return 3
+    base = re.sub(r"\s*\(.*\)$", "", locality or "")
+    for stated in locality_variants(site.suburb):
+        if base.startswith(stated + " ") or stated.startswith(base + " "):
+            return 3
+    return 4
 
 
 def resolve_from_address_rows(site: Site, rows: list[dict]) -> dict | None:
@@ -392,25 +403,39 @@ def resolve_from_address_rows(site: Site, rows: list[dict]) -> dict | None:
             if not (types_compatible(road.type, key[1]) or (not key[1] and key[0] == road.name)):
                 continue                                # Nepean PLAZA is not Nepean Road ("Broadway St" is Broadway)
             loc_rank = _locality_rank(site, key[3], key[4])
-            if loc_rank == 3 and site.strict_local:
+            if loc_rank >= NEIGHBOUR_RANK and site.strict_local:
                 continue
             type_rank = 0 if (not road.type or key[1] == road.type) else 1
             suffix_rank = (0 if key[2] == road.suffix else 2) if road.suffix else (0 if not key[2] else 1)
-            if loc_rank == 3:
+            if loc_rank >= NEIGHBOUR_RANK:
                 # Over the boundary only the exact number is believed.
                 if via != "vicmap-address":
                     precision = "street"
                 matched += f" (the register has this in {key[3].title()}, not {site.suburb.title() or 'the stated suburb'})"
             if type_rank:
                 matched += f" (CRM says {road.label()})"
+            # Last resort between two equally good fits: the one nearer the stated suburb.
+            away = round(haversine_m(lat, lng, (site.box[0] + site.box[2]) / 2, (site.box[1] + site.box[3]) / 2)) if site.box else 0
+            res = make_result(lat, lng, precision, via, matched, _road_label(key[0], key[1]), key[3], key[4])
+            res["_rank"] = loc_rank
             cand = (0 if precision == "address" else 1, loc_rank, type_rank, suffix_rank,
-                    0 if via == "vicmap-address" else 1,
-                    make_result(lat, lng, precision, via, matched, _road_label(key[0], key[1]), key[3], key[4]))
-            if best is None or cand[:5] < best[:5]:
+                    0 if via == "vicmap-address" else 1, away, res)
+            if best is None or cand[:6] < best[:6]:
                 best = cand
-        if best and best[0] == 0:
+        if best and best[0] == 0 and best[1] < NEIGHBOUR_RANK:
             break
-    return best[5] if best else None
+    return best[6] if best else None
+
+
+def _better(new: dict | None, old: dict | None) -> bool:
+    """Is `new` a better placement than `old`? The building beats the street;
+    between two buildings, the one in the suburb the CRM named."""
+    if not new:
+        return False
+    if not old:
+        return True
+    score = lambda r: (0 if r["geocoded"] == "address" else 1, r.get("_rank", 0))  # noqa: E731
+    return score(new) < score(old)
 
 
 def _place_on_road(number: tuple[int, int], pts: list[tuple]) -> tuple | None:
@@ -528,13 +553,14 @@ def colisted_names(site: Site, road: Road | None, rows: list[dict]) -> list[tupl
     at least half of the road's segments here counts. A highway's segments
     also list every slip lane and side street that touches it, and those
     (one segment each) must never be taken for the road itself."""
-    if not road or not site.localities:
+    if not road:
         return []
     variants = set(road.name_variants())
     total, others = 0, Counter()
     for f in rows:
         a = f.get("attributes") or {}
-        if not ({a.get("left_locality"), a.get("right_locality")} & set(site.localities)):
+        # (A site known only by postcode has no suburb to hold the road to: its whole search box counts.)
+        if site.localities and not ({a.get("left_locality"), a.get("right_locality")} & set(site.localities)):
             continue
         names = [(a.get("road_name"), a.get("road_type") or ""), (a.get("road_name_1"), a.get("road_type_1") or ""),
                  (a.get("road_name_2"), a.get("road_type_2") or "")]
@@ -708,8 +734,10 @@ class VicmapGeocoder:
     def _open(sites, results):
         return [s for s in sites if results.get(s.key, {}).get("geocoded") != "address"]
 
-    def _address_pass(self, sites: list[Site], results: dict, asked: set) -> None:
-        todo = [s for s in self._open(sites, results) if _site_targets(s)]
+    def _address_pass(self, sites: list[Site], results: dict, asked: set, recheck: bool = False) -> None:
+        """recheck: also ask again about sites placed in a neighbouring suburb
+        (the wider look may find the same number in the suburb that was meant)."""
+        todo = [s for s in (sites if recheck else self._open(sites, results)) if _site_targets(s)]
         if todo:
             self.log(f"[vicmap] address points: {len(todo)} site(s) in {len({s.area_key for s in todo})} suburb(s)")
         outcome = self._run(self._batches(todo, ADDRESS_BATCH), address_where, "address", _ADDRESS_FIELDS)
@@ -726,7 +754,7 @@ class VicmapGeocoder:
             for s in batch:
                 asked.add(s.key)
                 res = resolve_from_address_rows(s, rows)
-                if res and (s.key not in results or res["geocoded"] == "address"):
+                if _better(res, results.get(s.key)):
                     results[s.key] = res
 
     def _road_pass(self, sites: list[Site], results: dict, asked: set) -> None:
@@ -808,8 +836,8 @@ class VicmapGeocoder:
                 fixed.append(s)
         return fixed
 
-    def _round(self, sites: list[Site], results: dict, asked: set) -> None:
-        self._address_pass(sites, results, asked)
+    def _round(self, sites: list[Site], results: dict, asked: set, recheck: bool = False) -> None:
+        self._address_pass(sites, results, asked, recheck)
         self._road_pass(sites, results, asked)
         self._other_name_pass(sites, results)
         fixed = self._fuzzy_pass(sites, results)
@@ -829,12 +857,17 @@ class VicmapGeocoder:
         if not sites:
             return results, asked
         self._round(sites, results, asked)
-        # Second look, wider, for whatever the suburb's own box did not place.
-        wider = [s for s in self._open(sites, results) if s.wide_box and s.wide_box != s.box]
+        # Second look, wider, for whatever the suburb's own box did not place,
+        # and for what it placed in a neighbouring suburb: Canterbury Road has
+        # a number 191 in Heathmont and another in Bayswater North, and a shop
+        # the CRM files under "Bayswater 3153" is the second one.
+        wider = [s for s in sites if s.wide_box and s.wide_box != s.box
+                 and (results.get(s.key, {}).get("geocoded") != "address"
+                      or results[s.key].get("_rank", 0) >= NEIGHBOUR_RANK)]
         for s in wider:
             s.box = s.wide_box
         if wider and not self._expired():
-            self._round(wider, results, asked)
+            self._round(wider, results, asked, recheck=True)
         for s in sites:
             if s.notes and s.key in results:
                 results[s.key]["matched"] += " (" + "; ".join(s.notes) + ")"
@@ -844,6 +877,8 @@ class VicmapGeocoder:
         for key in self.failed:
             if results.get(key, {}).get("geocoded") != "address":
                 results.pop(key, None)
+        for r in results.values():
+            r.pop("_rank", None)
         return results, asked
 
 

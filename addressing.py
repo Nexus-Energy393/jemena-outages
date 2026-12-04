@@ -320,6 +320,8 @@ def locality_variants(suburb: str) -> list[str]:
     if not n:
         return []
     out = [n]
+    if "-" in n:
+        out.append(re.sub(r"\s+", " ", n.replace("-", " ")).strip())   # "Narre-Warren South"
     if n.startswith("MT "):
         out.append("MOUNT " + n[3:])
     if n.startswith("MOUNT "):
