@@ -14,18 +14,25 @@ distributor's own public outage pages load):
     Powercor,    starts, never before, so they sharpen the map on the day but
     United En.   cannot produce a lead in advance. No public forward feed exists.
 
+Where each watched site is comes from the State's address register (Vicmap,
+see geocode.py), with OpenStreetMap as the fallback. Every pin carries how
+well it is known (address / street / suburb) and the matcher only trusts a
+boundary test as far as the pin deserves: see match_clients_to_outages.
+
 Outputs:
     docs/index.html          - interactive map (suburbs + shaded streets + clients)
     docs/affected.html       - sortable table of affected clients
     docs/affected.csv        - same data as CSV
+    docs/address_check.csv   - watched sites whose address could not be pinned
     docs/data.json           - raw payload (also embedded in index.html)
     docs/_last_scrape.*      - debug snapshots, always written
 
 Inputs:
-    clients.csv              - your account list (root of repo)
+    the Nexy CRM watch list  - /api/intake/monitored-sites (cached in .cache/nexy_sites.csv)
     .cache/chains.json       - pulled-from-OSM chains, refreshed weekly
     .cache/suburbs.json      - geocoded suburb centroids
-    .cache/clients.json      - geocoded client coordinates
+    .cache/clients.json      - where each watched site is, and how well we know it
+    .cache/vicmap_areas.json - suburb and postcode extents (refreshed twice a year)
 """
 from __future__ import annotations
 
@@ -42,6 +49,9 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import requests
+
+import geocode as geo
+from addressing import street_for_matching, strip_locality_tail
 
 
 # ---------------------------------------------------------------------------
@@ -244,6 +254,12 @@ JEMENA_BBOX = (-39.9, 142.6, -36.3, 147.8)  # south, west, north, east
 
 CHAINS_REFRESH_DAYS = 7
 BUFFER_METRES = 100  # "possibly affected" radius around shaded streets
+# A lead raised from a pin that has since been corrected is not closed while
+# the corrected pin is still this close to the AusNet boundary and AusNet's
+# own street search lists the site's street: boundaries are drawn loosely
+# (measured Dec 2026: the street is listed for 43% of sites 100 to 200 m
+# outside one, 16% beyond 500 m). verify.py makes the call.
+KEEP_LEAD_METRES = 250
 
 # Default minimum outage duration (hours) to consider a client a generator-hire
 # opportunity. Per-client values in clients.csv override this. Set to 0 to
@@ -286,10 +302,18 @@ def norm_key(s: str) -> str:
     return re.sub(r"^mt\.? ", "mount ", k)
 
 
-def extract_street_from_address(address: str) -> str:
-    """'123 Sydney Rd' -> 'Sydney Road'. Best-effort."""
+def extract_street_from_address(address: str, suburb: str = "", postcode: str = "") -> str:
+    """'123 Sydney Rd' -> 'Sydney Road'. Best-effort.
+
+    The address parser goes first: it reads 'Retail 1 45 to 49 Main Road' and
+    '292-298 Sydney Road, BRUNSWICK, 3056', which the plain strip below left
+    as 'Retail 1 45 To 49 Main Road' and 'Sydney Road, Brunswick, 3056', so
+    neither ever matched a street an outage named."""
     if not address:
         return ""
+    parsed = street_for_matching(address, suburb, postcode)
+    if parsed:
+        return parsed
     s = address.strip()
     # Strip leading number/range like '123' or '123-125' or 'Shop 4, 123'
     s = re.sub(r"^(shop|unit|suite)\s*\w+\s*,?\s*", "", s, flags=re.IGNORECASE)
@@ -741,23 +765,38 @@ def _valid_vic_loc(lat, lng):
     return True
 
 
-def nominatim(query: str, retries=2):
+class OsmUnavailable(RuntimeError):
+    """The OpenStreetMap search did not answer. Not the same as "no match"."""
+
+
+def nominatim(query: str, retries=2, details: bool = False, strict: bool = False, limit: int = 1):
+    """One search. Returns the top hit or None (with limit > 1: the list of
+    hits, possibly empty). With strict=True a search that could not be made
+    raises OsmUnavailable, so the caller can tell "nothing there" from "could
+    not ask" and not write a site off on a network blip."""
+    params = {"q": query, "format": "json", "limit": max(1, int(limit)), "countrycodes": "au"}
+    if details:
+        params["addressdetails"] = 1
     for attempt in range(retries + 1):
         try:
             r = requests.get(
                 NOMINATIM_URL,
-                params={"q": query, "format": "json", "limit": 1, "countrycodes": "au"},
+                params=params,
                 headers={"User-Agent": USER_AGENT, "Accept-Language": "en-AU"},
                 timeout=30,
             )
             r.raise_for_status()
             j = r.json()
             time.sleep(1.2)
+            if limit > 1:
+                return list(j or [])
             return j[0] if j else None
         except Exception as e:
             print(f"[nominatim] {query!r} attempt {attempt+1} failed: {e}", flush=True)
             time.sleep(2)
-    return None
+    if strict:
+        raise OsmUnavailable(query)
+    return [] if limit > 1 else None
 
 
 UNLOCATED_RETRY_DAYS = 7
@@ -808,62 +847,447 @@ def geocode_suburb(name):
     return loc
 
 
-def geocode_client(client):
-    """client: dict with name/address/suburb/postcode. Returns dict with lat/lng added, or None.
+# ---------------------------------------------------------------------------
+# Where a watched site is
+# ---------------------------------------------------------------------------
+# geocode.py does the real work (the State's address register). This section
+# is the fallback ladder around it and the bookkeeping in .cache/clients.json:
+#
+#   address          the building. Vicmap address point, a corner, or an
+#                    OpenStreetMap match on the premises itself.
+#   street           the right road, position along it unknown.
+#   suburb-fallback  only the suburb is known; the pin is the middle of it.
+#   unlocated        nothing usable. The site is left off the map.
+#
+# Anything short of "address" is looked up again every APPROX_RETRY_DAYS, in
+# case the address has been fixed in the register or OpenStreetMap; fixing it
+# in the CRM changes the cache key and is picked up on the very next run.
+APPROX_RETRY_DAYS = 30
+MOVED_PIN_MIN_M = 100          # a pin that moved further than this remembers where it was
+MOVED_PIN_KEEP_DAYS = 30       # ...for this long (see match_clients_to_outages)
+_NOMINATIM_AREA = {"suburb", "locality", "town", "city", "village", "hamlet", "postcode", "administrative",
+                   "neighbourhood", "quarter", "state", "county", "municipality", "region", "city_district",
+                   "borough", "district", "province", "country", "isolated_dwelling", "square"}
 
-    Results are validated against the Victoria bounding box, and generic
-    state-centroid matches are rejected (never cached). Unit-prefixed street
-    addresses ("2 / 658 Church St") get a second try with the prefix stripped.
-    """
-    cache = load_cache("clients.json")
-    key = f"{client.get('address','')}|{client.get('suburb','')}|{client.get('postcode','')}|{client.get('name','')}".upper()
-    if key in cache:
-        loc = cache[key]
-        if _valid_vic_loc(loc.get("lat", 0), loc.get("lng", 0)):
-            c = dict(client)
-            c.update(loc)
-            return c
-        if _unlocated_fresh(loc):
-            return None
-        # junk cached before validation existed, or a stale "unlocated" — retry
-        cache.pop(key, None)
-        save_cache("clients.json", cache)
-    address = (client.get("address", "") or "").strip()
-    queries = []
-    if address:
-        queries.append(address)
-        stripped = re.sub(r"^\s*[\w-]{1,6}\s*/\s*", "", address)  # "2 / 658 Church St" → "658 Church St"
-        if stripped and stripped != address:
-            queries.append(stripped)
-    r = None
-    for q in queries:
-        full = ", ".join(p for p in [q, client.get("suburb", ""), client.get("postcode", ""), "Victoria, Australia"] if p)
-        print(f"[geocode-client] {client.get('name')}: {full}", flush=True)
-        r = nominatim(full)
-        if r and _valid_vic_loc(float(r["lat"]), float(r["lon"])):
-            break
-        if r:
-            print(f"[geo-quality] {client.get('name')}: match outside Victoria / state centroid — rejected", flush=True)
-        r = None
-    if not r:
-        # Fall back to suburb centroid (approximate pin, still useful for
-        # suburb-level matching; skipped entirely when suburb is unknown).
-        sub_loc = geocode_suburb(client.get("suburb", ""))
-        if sub_loc:
-            cache[key] = {"lat": sub_loc["lat"], "lng": sub_loc["lng"], "geocoded": "suburb-fallback"}
-            save_cache("clients.json", cache)
-            c = dict(client)
-            c.update(cache[key])
-            return c
-        print(f"[geo-quality] UNLOCATED: {client.get('name')!r} — fix the address/suburb on this record in the CRM", flush=True)
-        cache[key] = _unlocated_stamp()
-        save_cache("clients.json", cache)
+
+def _client_cache_key(c) -> str:
+    return f"{c.get('address','')}|{c.get('suburb','')}|{c.get('postcode','')}|{c.get('name','')}".upper()
+
+
+def _days_since(stamp) -> int:
+    try:
+        return (melbourne_now().date() - datetime.strptime(stamp or "", "%Y-%m-%d").date()).days
+    except ValueError:
+        return 10 ** 6
+
+
+def _pin_located(entry) -> bool:
+    return (isinstance(entry, dict) and not entry.get("unlocated")
+            and _valid_vic_loc(entry.get("lat", 0), entry.get("lng", 0)))
+
+
+def _pin_needs_lookup(entry) -> bool:
+    """True when a site should go (back) to the geocoder this run."""
+    if not isinstance(entry, dict):
+        return True
+    if entry.get("v") != geo.GEOCODER_VERSION or entry.get("pending"):
+        return True                                   # placed by the old free-text search, or half done
+    if entry.get("unlocated"):
+        return not _unlocated_fresh(entry)
+    if not _valid_vic_loc(entry.get("lat", 0), entry.get("lng", 0)):
+        return True
+    if entry.get("geocoded") != "address":
+        return _days_since(entry.get("at")) >= APPROX_RETRY_DAYS
+    return False
+
+
+_COMPASS = frozenset({"NORTH", "SOUTH", "EAST", "WEST"})
+
+
+def _same_road(site, osm_road: str) -> bool:
+    """Is the road OpenStreetMap gives a hit the road the site's address names?"""
+    from addressing import parse_address as _parse, types_compatible
+    theirs = _parse(osm_road or "").road
+    ours = [r for r in (site.parsed.road, site.parsed.cross) if r]
+    squash = lambda n: re.sub(r"[^A-Z0-9]", "", n.upper())  # noqa: E731
+    if ours and osm_road and not theirs:
+        # "Lakeside Link" on its own does not read as a road; next to ours it does.
+        return any(squash(osm_road) == squash(f"{v} {r.type}") for r in ours for v in r.name_variants())
+    if not theirs or not ours:
+        return False
+    # "Geelong St" may be Geelong Road; Lakeside Link is not Lakeside Boulevard.
+    ours = [r for r in ours if not r.type or not theirs.type or types_compatible(r.type, theirs.type)]
+    names = {squash(v) for v in theirs.name_variants()}
+    if any(names & {squash(v) for v in r.name_variants()} for r in ours):
+        return True
+    # "3895 Gippsland Highway" is on the South Gippsland Highway.
+    bare = lambda n: frozenset(n.split()) - _COMPASS  # noqa: E731
+    return any(bare(theirs.name) and bare(theirs.name) == bare(r.name) for r in ours)
+
+
+# Words that say what kind of place something is, not which one.
+_PLACE_WORDS = {"SHOPPING", "CENTRE", "CENTER", "THE", "SC", "MALL", "PLAZA", "WESTFIELD", "STOCKLAND", "CITY",
+                "CENTRAL", "VILLAGE", "TOWN", "SQUARE", "MARKETPLACE", "AND"}
+_CENTRE_WORDS = {"SHOPPING", "CENTRE", "CENTER", "SC", "MALL", "PLAZA", "WESTFIELD", "STOCKLAND", "VILLAGE",
+                 "MARKETPLACE", "ARCADE"}
+_BRAND_WORDS = {"THE", "AND", "PTY", "LTD", "AUSTRALIA", "GROUP", "STORE", "STORES"}
+# Words that are never the name of a place on their own.
+_NOT_A_PLACE = _COMPASS | {"CENTRAL", "VIC", "VICTORIA", "NSW", "QLD", "SA", "WA", "TAS", "NT", "ACT", "AUSTRALIA",
+                           "SHOP", "UNIT", "LEVEL", "GROUND", "FLOOR", "LOT", "TENANCY", "SUITE"}
+_NOT_A_PLACE = _NOT_A_PLACE - {"CENTRAL"}             # "Box Hill Central" is a place
+_OSM_LOCALITY_KEYS = ("suburb", "town", "village", "hamlet", "city_district", "neighbourhood", "quarter",
+                      "locality", "city", "municipality")
+
+
+def _name_tokens(text: str, drop=frozenset()) -> set:
+    """'McDonald's (24 hr)' -> {'MCDONALDS'}."""
+    text = re.sub(r"\(.*?\)", " ", text or "")
+    text = re.sub(r"\bS/C\b\.?", " SHOPPING CENTRE ", text, flags=re.IGNORECASE)
+    text = re.sub("['\u2019`]", "", text.upper())
+    return {t for t in re.split(r"[^A-Z0-9]+", text) if t} - set(drop)
+
+
+def _is_the_place(asked: str, found: str) -> bool:
+    """Is the thing OpenStreetMap found the place that was asked for, and not
+    something more particular? 'Westfield Knox' is 'Knox City Shopping
+    Centre'; 'BP Warrnambool' is not 'BP One Stop - Warrnambool'."""
+    a_all, f_all = _name_tokens(asked), _name_tokens(found)
+    if "SC" in a_all:
+        a_all = (a_all - {"SC"}) | {"SHOPPING", "CENTRE"}
+    a, f = a_all - _PLACE_WORDS, f_all - _PLACE_WORDS
+    if not f_all:
+        return False
+    if a and f:
+        return f <= a
+    return not a and not f and (f_all <= a_all or a_all <= f_all)   # "Central Square" and nothing else
+
+
+def _osm_hit_name(r) -> str:
+    addr = r.get("address") or {}
+    return r.get("name") or addr.get(r.get("type") or "") or addr.get(r.get("class") or "") or ""
+
+
+def _osm_house_numbers(text) -> tuple | None:
+    """'58-82' -> (58, 82), '25' -> (25, 25), 'LOT 3' -> None."""
+    nums = [int(n) for n in re.findall(r"\d+", str(text or ""))][:2]
+    if not nums or not re.match(r"\s*\d", str(text)):
         return None
-    loc = {"lat": float(r["lat"]), "lng": float(r["lon"]), "geocoded": "address"}
-    cache[key] = loc
-    save_cache("clients.json", cache)
+    return (min(nums), max(nums))
+
+
+def _classify_nominatim(r, site, mode: str = "address") -> dict | None:
+    """Turn an OpenStreetMap search hit into a pin, or None when the hit is
+    only an area (the suburb itself), is in the wrong place, or is not the
+    thing that was asked for. The search returns its best guess for anything,
+    so every hit has to earn its place (measured on the first 252 hits, Dec
+    2026: one in twenty was somewhere else entirely, e.g. a Toronto head
+    office address pinned in West Melbourne, "Bayswater North" answered with
+    the primary school).
+
+    mode says what was searched for, which decides how the hit is checked:
+      address  house number and road. The hit must be on that road, and only
+               a hit at that number is the building; any other is the street.
+      street   the road alone. Only ever the street.
+      name     the business by name. A town can have three 7-Elevens, so the
+               hit must carry the brand, be in the stated suburb or postcode,
+               and stand on the road the address names (when it names one).
+      place    a centre or building by name ("Westfield Knox"). The hit must
+               be that place and nothing more particular ("BP Warrnambool" is
+               not "BP One Stop - Warrnambool"), whatever road it is filed on.
+
+    A site with no suburb or postcode at all gives nothing to check a hit
+    against, so only a place whose name also says where it is ("Aldi Seville",
+    "Northland Shopping Centre") can be pinned.
+    """
+    try:
+        lat, lng = float(r["lat"]), float(r["lon"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not _valid_vic_loc(lat, lng):
+        return None
+    cls, typ = r.get("class") or "", r.get("type") or ""
+    kind = r.get("addresstype") or typ
+    if cls in ("boundary", "place") and (typ in _NOMINATIM_AREA or kind in _NOMINATIM_AREA):
+        return None
+    addr = r.get("address") or {}
+    hit_name = _osm_hit_name(r)
+    hit_places = [_name_tokens(addr.get(k)) for k in _OSM_LOCALITY_KEYS if addr.get(k)]
+    site_places = [t for t in (_name_tokens(x) for x in [site.suburb, *site.localities] if x) if t]
+    same_postcode = bool(site.postcode and str(addr.get("postcode") or "") == site.postcode)
+    same_suburb = any(t in hit_places for t in site_places)
+
+    # Where: every hit has to be tied to where the CRM says the site is.
+    anchored = bool(site.wide_box or site.postcode or site_places)
+    if site.wide_box:
+        s_, w_, n_, e_ = site.wide_box
+        if not (s_ <= lat <= n_ and w_ <= lng <= e_):
+            return None                               # right name, wrong part of the State
+    elif anchored and not (same_postcode or same_suburb):
+        return None
+    if not anchored and mode != "place":
+        return None                                   # a bare street address could be anywhere
+
+    # What: is the hit the thing that was searched for?
+    names_road = bool(site.parsed.road or site.parsed.cross)
+    brand = _name_tokens(_site_brand(site), _BRAND_WORDS)
+    found = _name_tokens(hit_name, _BRAND_WORDS)
+    shared = brand & found
+    is_brand = bool(shared) and (shared == brand or shared == found or len(shared) >= 2)
+    theirs = _osm_house_numbers(addr.get("house_number"))
+    note = ""
+    if mode in ("address", "street"):
+        if names_road and addr.get("road") and not _same_road(site, addr.get("road")):
+            # A road with two names ("Dandenong-Hastings Road" is the Western
+            # Port Highway) still passes when the number AND the business agree.
+            if not (mode == "address" and is_brand and theirs and theirs == tuple(site.parsed.number or ())):
+                return None
+    elif mode == "name":
+        if not is_brand:
+            return None
+        if not (same_postcode or same_suburb):
+            return None                               # the same brand in the next town along
+        if names_road and not _same_road(site, addr.get("road")):
+            return None
+        if site.parsed.kind == "empty" and re.search(r"\d", strip_locality_tail(site.address, site.suburb, site.postcode)):
+            note = " (the same business in this suburb; the address in the CRM could not be read)"
+    elif mode == "place":
+        if not _is_the_place(site.parsed.place, hit_name):
+            return None
+        if not anchored:
+            # Nothing says where the site is except the name itself. "Aldi
+            # Seville" does; so does a shopping centre, there being one of it.
+            # "Benetas" alone is not one particular Benetas.
+            unsaid = _name_tokens(site.parsed.place, _PLACE_WORDS) - _name_tokens(hit_name)
+            says_where = bool(unsaid) and any(unsaid <= t for t in hit_places)
+            one_of_a_kind = not unsaid and bool(_name_tokens(site.parsed.place) & _CENTRE_WORDS)
+            if not (says_where or one_of_a_kind):
+                return None
+
+    precision = "street" if cls == "highway" or mode == "street" or note else "address"
+    if mode == "address" and precision == "address":
+        first, last = site.parsed.number or (0, 0)
+        if not theirs or theirs[1] < first - 2 or theirs[0] > last + 2:
+            precision = "street"                      # right road, somebody else's building
+    label = ", ".join(x for x in (
+        " ".join(y for y in (addr.get("house_number"), addr.get("road")) if y),
+        addr.get("suburb") or addr.get("town") or addr.get("village") or addr.get("city") or "",
+        addr.get("postcode") or "") if x) or (r.get("display_name") or "")[:80]
+    matched = f"OpenStreetMap: {hit_name + ', ' if hit_name and hit_name not in label else ''}{label}"
+    if precision == "street":
+        matched += note or (" (road only, no house number)" if cls == "highway" else " (same road, a different building)")
+    return geo.make_result(lat, lng, precision, "osm" if precision == "address" else "osm-street", matched)
+
+
+def _site_brand(site) -> str:
+    """'Chemist Warehouse - Lower Plenty' -> 'Chemist Warehouse'."""
+    name = site.name
+    if site.suburb:
+        name = re.sub(re.escape(site.suburb), "", name, flags=re.IGNORECASE)
+    name = re.sub(r"\s+[-–—|]\s*$", "", name.strip())
+    return re.sub(r"\s+", " ", name).strip(" -,")
+
+
+NAME_SEARCH_HITS = 6           # enough to see whether a business has a second store nearby
+SAME_STORE_M = 150             # two hits closer than this are the same premises, mapped twice
+
+
+def _one_of_several(hits: list, site) -> dict | None:
+    """A business searched for by name. One store that fits is the store. Two
+    that fit (Ringwood has two Liquorlands, and the CRM address just says
+    "Ringwood") is a suburb with a choice in it: the first is kept as an
+    approximate pin, flagged, and the CRM address is what needs fixing."""
+    hits = [hits] if isinstance(hits, dict) else list(hits or [])
+    good = [r for r in (_classify_nominatim(h, site, "name") for h in hits) if r]
+    firm = [r for r in good if r["geocoded"] == "address"]
+    if not firm:
+        return good[0] if good else None
+    first = firm[0]
+    others = [r for r in firm[1:] if haversine_m(first["lat"], first["lng"], r["lat"], r["lng"]) > SAME_STORE_M]
+    if not others:
+        return first
+    road = " on that road" if (site.parsed.road or site.parsed.cross) else ""
+    return geo.make_result(first["lat"], first["lng"], "street", "osm-street",
+                           f"{first['matched']} (one of {len(others) + 1} in the suburb{road}; the address in the CRM does not say which)")
+
+
+def _osm_queries(site) -> list:
+    """The searches worth making for one site: [(text, mode)], best first."""
+    p = site.parsed
+    tail = ", ".join(x for x in (site.suburb, site.postcode, "Victoria" if site.in_victoria else "", "Australia") if x)
+    anchored = bool(site.wide_box or site.suburb or site.postcode)
+    queries = []
+    if p.kind == "address" and p.road and anchored:
+        queries.append((f"{p.number[0]} {p.road.label()}, {tail}", "address"))
+    place = re.sub(r"\(.*?\)", " ", p.place or "")
+    place = re.sub(r"\s+", " ", re.sub(r"\bS/?C\b\.?", "Shopping Centre", place, flags=re.IGNORECASE)).strip(" ,")
+    # "Bayswater North, Canterbury Rd": the suburb written first is not a place,
+    # and neither is "NSW" on the end of a head office address.
+    said = set().union(*[_name_tokens(x) for x in [site.suburb, *site.localities] if x]) if (site.suburb or site.localities) else set()
+    words = _name_tokens(place) - said - _NOT_A_PLACE
+    if any(len(w) >= 3 and w.isalpha() for w in words) and (anchored or p.kind == "place"):
+        queries.append((f"{place}, {tail}", "place"))
+    brand = _site_brand(site)
+    if brand and site.suburb:
+        queries.append((f"{brand}, {tail}", "name"))
+    if p.kind in ("street", "corner") and p.road and not brand and anchored:
+        queries.append((f"{p.road.label()}, {tail}", "street"))
+    return queries[:3]
+
+
+def nominatim_locate(site, budget: list) -> dict | None:
+    """OpenStreetMap as the second opinion: for addresses the register does
+    not hold and premises known only by name ("Shop 12, Westfield Knox").
+    budget is a one-item list counting the lookups left. Raises
+    OsmUnavailable when a search could not be made."""
+    best = None
+    for q, mode in _osm_queries(site):
+        if budget[0] <= 0:
+            break
+        budget[0] -= 1
+        print(f"[geocode-osm] {site.name}: {q}", flush=True)
+        if mode == "name":
+            res = _one_of_several(nominatim(q, retries=1, details=True, strict=True, limit=NAME_SEARCH_HITS) or [], site)
+        else:
+            res = _classify_nominatim(nominatim(q, retries=1, details=True, strict=True) or {}, site, mode)
+        if res and res["geocoded"] == "address":
+            return res
+        best = best or res
+    return best
+
+
+def _suburb_pin(site, areas) -> dict | None:
+    """The middle of the site's suburb. A last resort, and labelled as one."""
+    _, box = areas.locate(geo.locality_variants(site.suburb), site.postcode) if (areas and site.in_victoria) else ([], None)
+    if box:
+        lat, lng = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    else:
+        loc = geocode_suburb(site.suburb)
+        if not loc:
+            return None
+        lat, lng = loc["lat"], loc["lng"]
+    where = site.suburb.title() or site.postcode
+    return geo.make_result(lat, lng, "suburb-fallback", "suburb",
+                           f"address not found; pinned on the centre of {where}")
+
+
+def _remember_move(entry: dict, old) -> None:
+    """A site whose pin has moved keeps its old position for a month. Leads
+    were raised from the old position; once the site is pinned on its
+    building the matcher uses it to find the leads the corrected pin no
+    longer supports, and closes them. Kept through every step on the way
+    there (register says "street", OpenStreetMap finds the shop two runs
+    later): what matters is where the pin was when leads were last raised
+    from it, not where it paused in between."""
+    if not _pin_located(old):
+        return
+    if isinstance(old.get("was"), dict) and _days_since(old["was"].get("at")) < MOVED_PIN_KEEP_DAYS:
+        entry["was"] = old["was"]                     # still inside the month from an earlier move
+        return
+    if haversine_m(old["lat"], old["lng"], entry["lat"], entry["lng"]) > MOVED_PIN_MIN_M:
+        entry["was"] = {"lat": old["lat"], "lng": old["lng"], "at": melbourne_now().date().isoformat(),
+                        "pin": old.get("geocoded") or "address"}
+
+
+def locate_sites(pending: list, cache: dict, areas=None, vicmap=None, time_budget_s: float = 420.0,
+                 osm_budget: int = 200, osm_time_s: float = 480.0) -> dict:
+    """pending: [(client, cache_key)]. Writes each decided site into `cache`
+    and returns counts for the run log. A site that could not be asked about
+    this run (out of time, service down) is left exactly as it was."""
+    stats = {"asked": len(pending), "address": 0, "street": 0, "suburb": 0, "unlocated": 0, "deferred": 0, "moved": 0}
+    if not pending:
+        return stats
+    today = melbourne_now().date().isoformat()
+    sites = {key: geo.Site.build(key, c.get("name", ""), c.get("address", ""), c.get("suburb", ""),
+                                 c.get("postcode", ""), areas) for c, key in pending}
+    # Sites already answered by the register and only waiting on OpenStreetMap
+    # (lookup budget ran out last run) do not go back to the register.
+    waiting = {key for _, key in pending if isinstance(cache.get(key), dict) and cache[key].get("pending") == "osm"}
+    vic_results, vic_asked = {}, set()
+    try:
+        vicmap = vicmap or geo.VicmapGeocoder(deadline=time.time() + time_budget_s)
+        vic_results, vic_asked = vicmap.resolve([s for k, s in sites.items() if k not in waiting])
+        _note_health("vicmap", vicmap.errors == 0 or bool(vic_results), len(vic_results),
+                     f"{vicmap.queries} queries, {vicmap.errors} failed")
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::Vicmap lookup failed, falling back to OpenStreetMap for this run: {e}", flush=True)
+        _note_health("vicmap", False, 0, str(e))
+    budget = [osm_budget]
+    osm_until = time.time() + osm_time_s               # a slow search must not eat the run either
+    osm_misses = 0                                     # searches in a row that could not be made
+    for client, key in pending:
+        site, old = sites[key], cache.get(key)
+        askable = site.in_victoria and site.box and site.parsed.kind in ("address", "corner", "street")
+        entry = vic_results.get(key)
+        if key in waiting:
+            # What the register said last run (street level), or nothing: a site
+            # parked on the pin it already had is still looking for its first answer.
+            entry = ({k: v for k, v in old.items() if k not in ("pending", "was")}
+                     if old.get("geocoded") == "street" and str(old.get("via", "")).startswith("vicmap") else None)
+        elif askable and key not in vic_asked and not entry:
+            stats["deferred"] += 1                     # never (fully) asked: try again next run
+            continue
+        if not entry or entry["geocoded"] != "address":
+            osm, asked_osm = None, False
+            if budget[0] > 0 and osm_misses < 3 and time.time() < osm_until:
+                try:
+                    osm = nominatim_locate(site, budget)
+                    asked_osm, osm_misses = True, 0
+                except OsmUnavailable:
+                    osm_misses += 1
+                    if osm_misses == 3:
+                        print("::warning::OpenStreetMap search is not answering; the remaining sites keep "
+                              "the pin they have and are tried again next run", flush=True)
+                except Exception as e:  # noqa: BLE001
+                    # One answer we could not make sense of must not take the map
+                    # down. The site keeps the pin it has and is asked about again.
+                    print(f"::warning::OpenStreetMap lookup for {client.get('name')!r} could not be read ({type(e).__name__}: {e}); "
+                          "the site keeps its pin and is tried again next run", flush=True)
+            if not asked_osm:
+                # Out of lookups, or the search is down. Park what we have: a
+                # site is never written off as "not found" without being asked about.
+                parked = dict(entry) if entry else (dict(old) if _pin_located(old) else {"unlocated": True})
+                parked.update({"v": geo.GEOCODER_VERSION, "pending": "osm", "at": today})
+                if entry:
+                    _remember_move(parked, old)
+                cache[key] = parked
+                stats["deferred"] += 1
+                continue
+            if osm and (not entry or osm["geocoded"] == "address"):
+                entry = osm
+        if not entry:
+            entry = _suburb_pin(site, areas)
+        if not entry:
+            print(f"[geo-quality] UNLOCATED: {client.get('name')!r}: fix the address/suburb on this record in the CRM", flush=True)
+            cache[key] = {**_unlocated_stamp(), "v": geo.GEOCODER_VERSION}
+            stats["unlocated"] += 1
+            continue
+        entry = dict(entry)
+        entry["at"] = today
+        _remember_move(entry, old)
+        if "was" in entry and entry["geocoded"] == "address":
+            stats["moved"] += 1
+        cache[key] = entry
+        stats[{"address": "address", "street": "street"}.get(entry["geocoded"], "suburb")] += 1
+    return stats
+
+
+def _apply_pin(client: dict, entry: dict) -> dict:
+    """Copy a cache entry onto a client row for this run."""
     c = dict(client)
-    c.update(loc)
+    for k in ("lat", "lng", "geocoded", "via", "matched", "road", "locality"):
+        if entry.get(k) not in (None, ""):
+            c[k] = entry[k]
+    if entry.get("postcode"):
+        c["reg_postcode"] = entry["postcode"]
+    c.setdefault("geocoded", "address")
+    was = entry.get("was")
+    if isinstance(was, dict) and _days_since(was.get("at")) < MOVED_PIN_KEEP_DAYS:
+        c["was"] = was
+    # The CRM leaves the suburb blank on some rows; the register knows it.
+    if not c.get("suburb") and entry.get("locality"):
+        c["suburb"] = re.sub(r"\s*\(.*\)$", "", entry["locality"]).title()
+    if not c.get("postcode") and entry.get("postcode"):
+        c["postcode"] = entry["postcode"]
     return c
 
 
@@ -1154,6 +1578,14 @@ def dedupe_clients(clients, location_tolerance_m=50):
     `location_tolerance_m` of each other AND share the same brand or name
     (case-insensitive). User-provided rows always win over OSM-pulled chains
     because they typically have richer contact info.
+
+    Two CRM organisations are never folded into one another. Now that sites
+    are pinned on their real address, every tenant of a shopping centre shares
+    one point, and "same category within 50 m" would fold Chemist Warehouse
+    into Priceline next door and silently stop watching one of them (132 sites,
+    measured Dec 2026). Where the CRM really does hold one store twice, each
+    record keeps its own lead, as it always has: which of the two to keep is a
+    decision for the CRM, not for a map.
     """
     # Sort so user clients are considered first
     sorted_clients = sorted(clients, key=lambda c: (c.get("source") != "user",))
@@ -1177,7 +1609,8 @@ def dedupe_clients(clients, location_tolerance_m=50):
                 same_brand = cbrand and kbrand and cbrand == kbrand
                 names_overlap = cname and kname and (cname in kname or kname in cname)
                 same_cat = ccat and ccat == kcat
-                if same_brand or names_overlap or same_cat:
+                both_crm = bool(c.get("crm_org_id") and k.get("crm_org_id") and c["crm_org_id"] != k["crm_org_id"])
+                if not both_crm and (same_brand or names_overlap or same_cat):
                     is_dup = True
                     # Merge any contact info from the duplicate into the kept one
                     for field in ("contact_name", "contact_phone", "contact_email", "address"):
@@ -1250,12 +1683,58 @@ def enrich_client_names(clients):
         c["brand"] = brand
         suburb = c.get("suburb") or ""
         mall = None
-        if c.get("lat") is not None and c.get("lng") is not None:
+        # CRM rows keep the name the CRM gives them. Appending the nearest
+        # shopping centre was for anonymous OSM chain stores ("McDonald's" ->
+        # "McDonald's Highpoint"); on a CRM site it only made the name depend
+        # on where the pin happened to fall.
+        if c.get("source") != "user" and c.get("lat") is not None and c.get("lng") is not None:
             mall = find_containing_mall(c["lat"], c["lng"], malls)
         c["name"] = _format_client_name(brand, suburb=suburb, mall=mall)
         if mall:
             c["mall"] = mall  # remember for later in case we want to expose it
     return clients
+
+
+GEOCODE_SUMMARY: dict = {}
+
+
+def _loose_pin(matched) -> bool:
+    """A "street" pin that is really "somewhere in the suburb": the business
+    was found by name, and either it has more than one store there or the CRM
+    address could not be read. Treated like a street pin, described honestly."""
+    return bool(re.search(r"in the suburb|could not be read", str(matched or "")))
+
+
+def write_address_check(user_clients, client_cache, path=None) -> int:
+    """docs/address_check.csv: every watched site whose pin is not on its
+    building, with why. These are the records to fix in the CRM; the map
+    cannot tell whether an outage reaches a site it cannot find."""
+    path = path or (DOCS / "address_check.csv")
+    rows, seen = [], set()
+    for c in user_clients:
+        key = _client_cache_key(c)
+        hit = client_cache.get(key)
+        if key in seen or not isinstance(hit, dict):
+            continue
+        seen.add(key)
+        if hit.get("unlocated"):
+            level, why = "Not on the map", "No usable address, suburb or postcode"
+        elif hit.get("geocoded") == "address":
+            continue
+        else:
+            level = "Street only" if hit.get("geocoded") == "street" else "Suburb only"
+            why = hit.get("matched") or "address not found; pinned on the centre of the suburb"
+            if level == "Street only" and _loose_pin(why):
+                level = "Approximate"                  # found by business name; may be the wrong store
+        rows.append([level, c.get("name", ""), c.get("address", ""), c.get("suburb", ""), c.get("postcode", ""),
+                     why, c.get("notes", ""), (c.get("crm_org_id") or "").strip()])
+    order = {"Not on the map": 0, "Suburb only": 1, "Approximate": 2, "Street only": 3}
+    rows.sort(key=lambda r: (order.get(r[0], 9), r[3].upper(), r[1].upper()))
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["Pin", "Site", "Address in the CRM", "Suburb", "Postcode", "What the lookup found", "Notes", "CRM record id"])
+        w.writerows(rows)
+    return len(rows)
 
 
 def assemble_clients():
@@ -1265,13 +1744,15 @@ def assemble_clients():
     chain_clients = fetch_chains()
     print(f"[clients] {len(chain_clients)} chains from OSM", flush=True)
 
-    # Geocode budget: Nominatim allows ~1 req/sec, so a bulk addition to
-    # clients.csv (hundreds of new rows) would otherwise blow the workflow
-    # timeout — and a cancelled run never commits the cache, so no progress
-    # is ever made (this exact death spiral took the map down for 3 days in
-    # Jul 2026). Cap NEW lookups per run; the rest are deferred and drain
-    # over the following hourly runs as the cache fills.
-    budget = int(os.environ.get("GEOCODE_BUDGET", "200"))
+    # Lookup budgets. A cancelled run commits nothing, so a bulk addition to the
+    # watch list must never be able to push a run past the workflow timeout
+    # (that death spiral took the map down for 3 days in Jul 2026). The address
+    # register is asked for at most VICMAP_TIME_BUDGET seconds, OpenStreetMap
+    # for at most GEOCODE_BUDGET lookups (it allows about one a second); what
+    # is left over keeps the pin it had and is picked up on the following runs.
+    osm_budget = int(os.environ.get("GEOCODE_BUDGET", "200"))
+    osm_seconds = float(os.environ.get("GEOCODE_TIME_BUDGET", "480"))
+    vicmap_seconds = float(os.environ.get("VICMAP_TIME_BUDGET", "420"))
     client_cache = load_cache("clients.json")
 
     # One-off hygiene: drop cached locations that fail plausibility (state
@@ -1281,29 +1762,42 @@ def assemble_clients():
     if junk:
         for k in junk:
             client_cache.pop(k, None)
-        save_cache("clients.json", client_cache)
-        print(f"[geo-quality] purged {len(junk)} implausible cached locations — re-geocoding under validation", flush=True)
+        print(f"[geo-quality] purged {len(junk)} implausible cached locations: re-geocoding under validation", flush=True)
 
-    def _cache_key(c):
-        return f"{c.get('address','')}|{c.get('suburb','')}|{c.get('postcode','')}|{c.get('name','')}".upper()
+    pending = [(c, _client_cache_key(c)) for c in user_clients
+               if _pin_needs_lookup(client_cache.get(_client_cache_key(c)))]
+    # The same address listed twice is one question.
+    seen_keys = set()
+    pending = [(c, k) for c, k in pending if not (k in seen_keys or seen_keys.add(k))]
+    if pending or junk:
+        areas = geo.Areas.load()
+        if areas.stale():
+            try:
+                print("[vicmap] refreshing suburb and postcode extents", flush=True)
+                areas = geo.Areas.download()
+            except Exception as e:  # noqa: BLE001
+                print(f"::warning::Could not refresh suburb extents (using the saved copy): {e}", flush=True)
+        stats = locate_sites(pending, client_cache, areas, time_budget_s=vicmap_seconds, osm_budget=osm_budget,
+                             osm_time_s=osm_seconds)
+        save_cache("clients.json", client_cache)
+        print(f"[geocode] {stats['asked']} site(s) looked up: {stats['address']} at their address, "
+              f"{stats['street']} street level, {stats['suburb']} suburb only, {stats['unlocated']} not found, "
+              f"{stats['deferred']} left for the next run; {stats['moved']} pin(s) corrected", flush=True)
 
     geocoded = []
-    new_lookups = 0
-    deferred = 0
     for c in user_clients:
-        hit = client_cache.get(_cache_key(c))
-        cached = hit is not None and (not hit.get("unlocated") or _unlocated_fresh(hit))
-        if not cached:
-            if new_lookups >= budget:
-                deferred += 1
-                continue
-            new_lookups += 1
-        gc = geocode_client(c)
-        if gc and gc.get("lat") and gc.get("lng"):
-            geocoded.append(gc)
-    if deferred:
-        print(f"[geocode-budget] {new_lookups} new lookups done (budget {budget}) — "
-              f"{deferred} clients deferred to the next run", flush=True)
+        hit = client_cache.get(_client_cache_key(c))
+        if _pin_located(hit):
+            geocoded.append(_apply_pin(c, hit))
+    by_pin = {}
+    for c in geocoded:
+        by_pin[c.get("geocoded", "address")] = by_pin.get(c.get("geocoded", "address"), 0) + 1
+    print(f"[geocode] watched sites on the map: {len(geocoded)} of {len(user_clients)} "
+          f"({by_pin.get('address', 0)} address, {by_pin.get('street', 0)} street, "
+          f"{by_pin.get('suburb-fallback', 0)} suburb only)", flush=True)
+    GEOCODE_SUMMARY.update({"watched": len(user_clients), "onMap": len(geocoded), "address": by_pin.get("address", 0),
+                            "street": by_pin.get("street", 0), "suburb": by_pin.get("suburb-fallback", 0)})
+    write_address_check(user_clients, client_cache)
     # Chain clients are already geocoded
     geocoded.extend(chain_clients)
 
@@ -1330,7 +1824,27 @@ def match_clients_to_outages(clients, streets, raw_outages, ausnet_outages=None)
 
     Jemena outages are matched by street geometry (the existing logic).
     Ausnet outages are matched by polygon containment / proximity.
+
+    A boundary test is only as good as the pin. Each client carries how well
+    its position is known (`geocoded`: address / street / suburb-fallback):
+
+      address   tested as above.
+      street    the pin is on the right road but could be anywhere along it,
+                so "inside the boundary" becomes a possible, and "near the
+                boundary" is dropped. A match by street NAME still stands.
+      suburb    the pin is the middle of the suburb and says nothing about the
+                building. "Inside the boundary" is kept as a possible that is
+                shown on the map and never raises or closes a lead (`_soft`).
+
+    A client whose pin was corrected in the last month also carries `was`,
+    its old position. Outages the old position matched and the corrected one
+    does not are returned as `_rejected` records, which is what closes the
+    lead an earlier run opened from the wrong pin (see nexy_leads.py). One
+    exception: an AusNet outage the corrected pin is still within
+    KEEP_LEAD_METRES of is handed to verify.py as `_needs_street` instead,
+    and survives (as a possible) only if AusNet lists the site's street.
     """
+    from nexy_leads import _incident_key
     ausnet_outages = ausnet_outages or []
     # Index Jemena outages by (suburb_l, street_n). Convert to display shape
     # (start/end as strings, etc.) so the same outage objects can be used
@@ -1400,17 +1914,15 @@ def match_clients_to_outages(clients, streets, raw_outages, ausnet_outages=None)
     # so one containment loop covers them all.
     from ausnet import polygon_bbox as _ausnet_polygon_bbox, point_in_polygon, polygon_distance_m
     polygon_outages = [o for o in (ausnet_outages or []) if o.get("polygon")]
+    ausnet_polygons = {o["incident_id"]: o["polygon"] for o in polygon_outages
+                       if o.get("network", "Ausnet") == "Ausnet" and not o.get("polygon_degenerate") and not o.get("polygon_synthetic")}
     polygon_bboxes = []
     for ao in polygon_outages:
         ab = _ausnet_polygon_bbox(ao["polygon"])
         polygon_bboxes.append(bbox_expand(ab, BUFFER_METRES))
 
-    affected = []
-    for c in clients:
-        plat, plng = c["lat"], c["lng"]
-        client_street = extract_street_from_address(c.get("address", ""))
-        client_suburb_l = (c.get("suburb") or "").lower()
-
+    def match_point(plat, plng, client_street, client_suburb_l):
+        """What the outage boundaries and listed streets say about one point."""
         definite_outages = []
         possible_outages = []
         nearest_distance = math.inf
@@ -1526,8 +2038,59 @@ def match_clients_to_outages(clients, streets, raw_outages, ausnet_outages=None)
             elif d <= BUFFER_METRES:
                 ao_record["_match"] = "near-zone"
                 possible_outages.append({**ao_record, "_distance_m": int(d)})
+        return definite_outages, possible_outages, nearest_distance, nearest_street_name, nearest_street_suburb
 
-        if not definite_outages and not possible_outages:
+    def temper(pin, definite, possible):
+        """Hold a geometric match to what the pin can actually support."""
+        if pin == "address":
+            return definite, possible
+        keep_def, keep_pos = [], []
+        for o in definite:
+            m = o.get("_match")
+            if m is None or (m == "listed-street-edge" and pin == "street"):
+                keep_def.append(o)                     # matched by street name, not by where the pin fell
+            else:
+                rec = {**o, "_match": "near-zone", "_distance_m": 0, "_approx": "street" if pin == "street" else "suburb"}
+                if pin != "street":
+                    rec["_soft"] = True                # a suburb-centre pin never opens or closes a lead
+                keep_pos.append(rec)
+        return keep_def, keep_pos                      # "near the boundary" means nothing for a loose pin
+
+    affected = []
+    for c in clients:
+        # The road the address register confirmed, else the road the address names.
+        client_street = c.get("road") or extract_street_from_address(
+            c.get("address", ""), c.get("suburb", ""), c.get("postcode", ""))
+        client_suburb_l = (c.get("suburb") or "").lower()
+        definite_outages, possible_outages, nearest_distance, nearest_street_name, nearest_street_suburb = \
+            match_point(c["lat"], c["lng"], client_street, client_suburb_l)
+        pin = c.get("geocoded") or "address"
+        definite_outages, possible_outages = temper(pin, definite_outages, possible_outages)
+
+        # Pin corrected in the last month: what did the old position match that
+        # the corrected one does not? Those matches are withdrawn.
+        withdrawn = []
+        was = c.get("was")
+        if isinstance(was, dict) and pin == "address":
+            old_def, old_pos, *_ = match_point(was["lat"], was["lng"], client_street, client_suburb_l)
+            standing = {_incident_key(o) for o in definite_outages + possible_outages}
+            for o in old_def + old_pos:
+                k = _incident_key(o)
+                if k in standing:
+                    continue
+                standing.add(k)
+                rec = {**o, "_match": "near-zone", "_moved": True}
+                zone = ausnet_polygons.get(o.get("incident_id")) if o.get("network") == "Ausnet" else None
+                gap = polygon_distance_m(c["lat"], c["lng"], zone) if zone else None
+                if gap is not None and gap <= KEEP_LEAD_METRES:
+                    # Close, and AusNet's boundaries are loose: let its street search decide.
+                    rec.update({"_distance_m": int(gap), "_needs_street": True})
+                else:
+                    rec.update({"_distance_m": int(gap) if gap is not None else o.get("_distance_m", 0),
+                                "_rejected": "the site's pin was corrected and its address is outside this outage"})
+                withdrawn.append(rec)
+
+        if not definite_outages and not possible_outages and not withdrawn:
             continue
 
         # Dedupe definite outages: the polygon pass and the exact-street pass
@@ -1556,7 +2119,7 @@ def match_clients_to_outages(clients, streets, raw_outages, ausnet_outages=None)
         affected.append({
             "client": c,
             "definite": definite_final,
-            "possible": list(unique_possible.values()),
+            "possible": list(unique_possible.values()) + withdrawn,
             "nearest_distance_m": int(nearest_distance) if nearest_distance < math.inf else None,
             "nearest_street": (
                 f"{nearest_street_name}, {nearest_street_suburb}"
@@ -1589,6 +2152,7 @@ def write_affected_csv(affected, path, default_min_hours):
             "Status", "Distance (m)",
             "Client Total Hours", "Client Longest Outage (hrs)",
             "Min Hours Threshold", "Generator Opportunity", "Notes",
+            "Pin", "Pin Located By",
         ])
         for a in affected:
             c = a["client"]
@@ -1623,6 +2187,12 @@ def write_affected_csv(affected, path, default_min_hours):
                         basis = "In zone, street not listed by AusNet"
                     elif o.get("_verified") == "street-shared":
                         basis = "On the outage's street, fewer customers affected than sites"
+                    elif o.get("_approx") == "street" and _loose_pin(c.get("matched")):
+                        basis = "Approximate pin is in the zone (the CRM address does not identify the store, check before acting)"
+                    elif o.get("_approx") == "street":
+                        basis = "Site's street runs through the zone (house number not located)"
+                    elif o.get("_approx") == "suburb":
+                        basis = "Suburb centre is in the zone (address not located, check before acting)"
                     w.writerow([
                         label, basis, c.get("name", ""), c.get("category", ""), c.get("source", ""),
                         c.get("address", ""), c.get("suburb", ""), c.get("postcode", ""),
@@ -1633,6 +2203,9 @@ def write_affected_csv(affected, path, default_min_hours):
                         o.get("_distance_m", "") if label == "Possible" else "",
                         round(total, 2), round(longest, 2),
                         threshold, opportunity, c.get("notes", ""),
+                        ("Approximate" if c.get("geocoded") == "street" and _loose_pin(c.get("matched")) else
+                         {"street": "Street only", "suburb-fallback": "Suburb only"}.get(c.get("geocoded"), "Address")),
+                        c.get("matched", ""),
                     ])
 
 
@@ -1775,6 +2348,15 @@ def main() -> int:
     n_def = sum(1 for a in affected if a["definite"])
     n_pos = sum(1 for a in affected if a["possible"] and not a["definite"])
     print(f"[affected] by geometry: {n_def} definite, {n_pos} possible-only", flush=True)
+    moved = [(a["client"].get("name"), r) for a in affected for r in a["possible"] if r.get("_moved")]
+    if moved:
+        gone = sorted({n for n, r in moved if r.get("_rejected")})
+        near = sorted({n for n, r in moved if r.get("_needs_street")})
+        print(f"[geocode] pins corrected in the last month: {len(gone)} site(s) no longer match an outage their old pin did "
+              f"(real address is outside it): {', '.join(gone[:12])}{' +' + str(len(gone) - 12) + ' more' if len(gone) > 12 else ''}", flush=True)
+        if near:
+            print(f"[geocode] {len(near)} more are within {KEEP_LEAD_METRES} m of an AusNet boundary and kept only if "
+                  f"AusNet lists their street: {', '.join(near[:12])}", flush=True)
 
     # Reverse-geocode any affected client without a suburb. This catches
     # OSM-pulled chains that lack addr:suburb tags but are inside an Ausnet
@@ -1971,6 +2553,12 @@ def main() -> int:
                   "lat", "lng", "lead_id"):
             if c.get(k) not in (None, ""):
                 out[k] = c.get(k)
+        # How well the pin is known. Only said when it is NOT the building, so
+        # the payload stays small: "street" or "suburb", plus what was found.
+        if c.get("geocoded") in ("street", "suburb-fallback"):
+            out["pin"] = "street" if c["geocoded"] == "street" else "suburb"
+        if c.get("matched"):
+            out["pin_note"] = c["matched"]
         # Carry per-client minimum-hours threshold if set
         mh = c.get("min_outage_hours")
         if mh:
@@ -2029,6 +2617,7 @@ def main() -> int:
                     "match": label,
                     "distance_m": 0 if label == "definite" else int(rec.get("_distance_m") or 0),
                     "verified": rec.get("_verified", ""),
+                    "approx": rec.get("_approx", ""),
                 })
 
     ausnet_payload = []
@@ -2123,6 +2712,10 @@ def main() -> int:
             "totalClients": len(clients),
             "definiteCount": n_def,
             "possibleCount": n_pos,
+            # Possibles that rest on a pin we could not place on the building.
+            "approxCount": sum(1 for a in affected if not a["definite"] and a["possible"]
+                               and all(r.get("_approx") for r in a["possible"])),
+            "pins": GEOCODE_SUMMARY,
             "bufferMetres": BUFFER_METRES,
             "defaultMinHours": DEFAULT_MIN_HOURS,
             "crmBaseUrl": os.environ.get("CRM_BASE_URL", "https://crm.nexusenergy.au"),
@@ -2149,12 +2742,12 @@ def main() -> int:
     )
 
     (DOCS / "health.json").write_text(
-        json.dumps({"extracted": now, "sources": SOURCE_HEALTH, "verify": verify_stats,
+        json.dumps({"extracted": now, "sources": SOURCE_HEALTH, "verify": verify_stats, "pins": GEOCODE_SUMMARY,
                     "leads": {k: v for k, v in lead_summary.items() if isinstance(v, (int, bool))}}, indent=2),
         encoding="utf-8",
     )
     size = (DOCS / "index.html").stat().st_size
-    print(f"[done] wrote docs/index.html ({size:,}B), affected.html, affected.csv, health.json", flush=True)
+    print(f"[done] wrote docs/index.html ({size:,}B), affected.html, affected.csv, address_check.csv, health.json", flush=True)
     return 1 if jemena_failed else 0
 
 

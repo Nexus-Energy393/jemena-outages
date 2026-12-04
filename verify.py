@@ -28,6 +28,21 @@ Each AusNet record on an affected client gets one verdict:
               is beside the boundary / on a point-only outage and the street
               is not listed either
 
+Two things changed in Dec 2026, when sites began to be placed from the State's
+address register (geocode.py):
+
+  * The register knows which locality an address is really in. A site the CRM
+    files under "Heidelberg" that stands in Heidelberg Heights passes the town
+    gate on either name, instead of being ruled out on a CRM slip.
+  * A record can arrive already withdrawn (`_moved`: the site's pin was
+    corrected and the corrected pin is outside the outage) or resting on an
+    approximate pin (`_approx`). Withdrawn records are left alone, except
+    those flagged `_needs_street`: the corrected pin is still within 250 m of
+    the boundary, so the old match stands (as a possible) if AusNet lists the
+    site's street for the incident, and is withdrawn if it does not. An
+    approximate one that AusNet's street search confirms is promoted like any
+    other; one AusNet's own data rules out is rejected firmly, pin or no pin.
+
 Rejected records are not deleted here. They are tagged `_rejected` and ride
 along until the CRM sync has used them to close any lead a previous run opened
 (nexy_leads.py), then scrape.py strips them before the map is built. A record
@@ -42,8 +57,31 @@ import re
 from ausnet import StreetSearch, clean_street, norm_town
 
 
-def _site_town(client: dict) -> tuple[str, str]:
-    return norm_town(client.get("suburb")), re.sub(r"\D", "", str(client.get("postcode") or ""))[:4]
+def _site_towns(client: dict) -> tuple[list[str], set[str]]:
+    """Every name the site's suburb goes by (the CRM's, then the address
+    register's), and its postcodes. CRM first: it is what the lead will say."""
+    towns = []
+    for raw in (client.get("suburb"), re.sub(r"\s*\(.*\)$", "", str(client.get("locality") or ""))):
+        t = norm_town(raw)
+        if t and t not in towns:
+            towns.append(t)
+    postcodes = {re.sub(r"\D", "", str(x or ""))[:4] for x in (client.get("postcode"), client.get("reg_postcode"))}
+    return towns, {p for p in postcodes if p}
+
+
+def site_street(client: dict) -> str:
+    """The street to ask AusNet about, or '' when we are not sure enough to ask
+    (a wrong street reads as a false 'no'). The CRM address is used when it is
+    a plain numbered street address, as before. Otherwise the road the address
+    register matched is used, unless its name is one AusNet may abbreviate
+    differently (Mt / Mount, St / Saint)."""
+    street = clean_street(client.get("address", ""))
+    if street:
+        return street
+    road = str(client.get("road") or "").strip()
+    if len(road.split()) >= 2 and not re.match(r"(?i)^(mt|mount|st|saint)\b", road):
+        return road
+    return ""
 
 
 def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
@@ -57,9 +95,11 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
     pending = []  # (affected row, record, was_definite, street, suburb)
     for a in affected:
         client = a["client"]
-        site_town, site_pc = _site_town(client)
+        site_towns, site_pcs = _site_towns(client)
         for bucket, was_definite in (("definite", True), ("possible", False)):
             for rec in a.get(bucket, []):
+                if rec.get("_rejected"):
+                    continue  # already withdrawn (corrected pin): nothing to check
                 inc = by_id.get(rec.get("incident_id")) if rec.get("network") == "Ausnet" else None
                 if not inc:
                     continue
@@ -67,10 +107,13 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
                 names = {t["name"] for t in towns}
                 postcodes = {t["postcode"] for t in towns if t["postcode"]}
                 shaky = inc.get("polygon_degenerate") or inc.get("polygon_synthetic")
-                town_known = bool(towns) and bool(site_town or site_pc)
-                town_ok = town_known and (site_town in names or (site_pc and site_pc in postcodes))
+                town_known = bool(towns) and bool(site_towns or site_pcs)
+                town_ok = town_known and (bool(set(site_towns) & names) or bool(site_pcs & postcodes))
+                site_town = next((t for t in site_towns if t in names), "")
                 if town_known and not town_ok:
-                    rec["_rejected"] = f"AusNet lists {inc.get('suburb') or 'other towns'} for this outage, not {client.get('suburb') or site_pc}"
+                    rec["_rejected"] = (f"AusNet lists {inc.get('suburb') or 'other towns'} for this outage, "
+                                        f"not {client.get('suburb') or ', '.join(sorted(site_pcs))}")
+                    rec.pop("_soft", None)  # AusNet's own town list: firm, however loose the pin
                     continue
                 if not town_known and inc.get("polygon_degenerate"):
                     rec["_rejected"] = "boundary is not usable and the site has no suburb or postcode to check"
@@ -79,7 +122,12 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
                 # Ask the street question only when the suburb is one AusNet
                 # itself uses for this incident; a postcode-only town match
                 # would be asking about the wrong locality.
-                street = clean_street(client.get("address", "")) if site_town in names else ""
+                street = site_street(client) if site_town else ""
+                if rec.get("_needs_street") and not street:
+                    # A corrected pin just outside the boundary, and no street to
+                    # ask AusNet about: nothing left to hold the old match up.
+                    rec["_rejected"] = "the site's pin was corrected and its address is outside this outage"
+                    continue
                 if street:
                     pending.append((a, rec, was_definite, street, site_town))
                 elif shaky:
@@ -109,6 +157,12 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
                 else:
                     rec["_verified"] = "town"
                     stats["kept"] += 1
+            elif rec["incident_id"] in incidents and rec.get("_needs_street"):
+                # Listed street, building a little outside the drawn boundary:
+                # enough to keep an existing lead alive, not enough for "definite".
+                rec["_verified"] = "street"
+                rec["street"] = f"{street} (listed by AusNet; building {rec.get('_distance_m', '?')} m outside the boundary)"
+                stats["kept"] += 1
             elif rec["incident_id"] in incidents:
                 rec["_verified"] = "street"
                 rec["street"] = f"{street} (confirmed by AusNet)"
@@ -121,6 +175,7 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
                 stats["demoted"] += 1
             else:
                 rec["_rejected"] = f"AusNet does not list {street}, {suburb.title()} for this outage"
+                rec.pop("_soft", None)  # a firm no from AusNet's street search
 
     # A point-only outage cannot make more sites "definite" than it has
     # customers. One HV customer on Burwood Highway, with seven watched shops
@@ -158,13 +213,14 @@ def verify_ausnet_matches(affected: list[dict], outages: list[dict]) -> dict:
                 definite.append(rec)
         for rec in a.get("possible", []):
             if rec.pop("_promote", False):
-                rec = {k: v for k, v in rec.items() if k != "_distance_m"}
+                # AusNet confirms the street: that stands on its own, whatever the pin.
+                rec = {k: v for k, v in rec.items() if k not in ("_distance_m", "_soft", "_approx")}
                 definite.append({**rec, "_match": "listed-street-edge"})
             else:
                 possible.append(rec)
         a["definite"], a["possible"] = definite, possible
         for r in definite + possible:
-            if r.get("_rejected"):
+            if r.get("_rejected") and not r.get("_moved") and r.get("incident_id") in by_id:
                 stats["rejected"] += 1
                 n, why, names = by_incident.get(r["incident_id"], (0, r["_rejected"], []))
                 by_incident[r["incident_id"]] = (n + 1, why, names + [a["client"].get("name", "")])

@@ -84,8 +84,37 @@ CRM is unreachable for a run, the cached list is used and the run continues.
 A leftover `clients.csv` at the repo root is honoured only as a final
 fallback (the historical list has been imported into the CRM).
 
-Geocoding is unchanged: new addresses are geocoded once via OpenStreetMap
-and cached in `.cache/clients.json`, so re-runs are instant.
+## Where each site is pinned
+
+A match is only as good as the pin, so each watched site is placed from the
+Victorian Government's own address register (Vicmap, `geocode.py`), not from
+a free-text search:
+
+| Pin | How it was found | What it can prove |
+|---|---|---|
+| **Address** | The house number in Vicmap Address, a point between its numbered neighbours, a corner (the node two roads share in Vicmap Transport), or the premises itself in OpenStreetMap | Tested against outage boundaries in full |
+| **Street** | The road is known, the position along it is not (no house number, or the number is not in the register) | At most "possibly affected". Hollow marker |
+| **Suburb** | Nothing but the suburb could be found | Shown hollow, with a warning. Never raises or closes a lead |
+
+Addresses are read the way a person reads them (`addressing.py`): unit and
+shop labels, "45 to 49", corners, a centre name in front, the suburb repeated
+at the end, and near-miss road names ("Pascoevale Rd") are all handled.
+When the CRM has the suburb next door, the register's locality is used.
+
+`docs/address_check.csv` (linked from the map legend) lists every watched site
+that is not pinned on its building, with what the lookup did find. Fix the
+address on the record in the CRM and the pin follows on the next run.
+
+Each site is looked up once and remembered in `.cache/clients.json`. A site
+that is not on its address is tried again every 30 days. When a pin is
+corrected, any lead the old pin raised that the new pin does not support is
+closed in the CRM on the next run (open leads only).
+
+Background: until Dec 2026 a site's pin came from one OpenStreetMap search of
+the CRM text. 1,331 of 3,503 sites failed it and sat on the centre of their
+suburb, where they were tested against outage boundaries as if they were the
+building. Chemist Warehouse Lower Plenty (45-49 Main Road) was pinned in a
+paddock 1.2 km away, inside an outage zone the shop is 770 m clear of.
 
 In addition to the CRM watch list, the pipeline pulls major chains from
 OpenStreetMap automatically (refreshed weekly): McDonald's, Hungry Jack's,
@@ -125,9 +154,11 @@ The 100m default is set by `BUFFER_METRES` near the top of `scrape.py`.
 - CRM watch-list fetch failed → the run logs
   `[clients] CRM watch-list fetch failed` and continues on the cached list.
   Check `NEXY_INTAKE_SECRET` and that the CRM is up.
-- Failed geocode for a specific client row → that client just doesn't
-  appear on the map until you fix the address (in the CRM). No knock-on
-  effect.
+- A site pinned in the wrong place, or with a hollow marker → open
+  `address_check.csv` from the map legend, fix the address on the record in
+  the CRM. The pin follows on the next run.
+- Address register (Vicmap) unreachable → the run logs a warning and carries
+  on with the pins it already has. New sites are placed on a later run.
 - Overpass down → all three mirrors are tried in sequence. If all fail,
   the workflow fails for the day, retries tomorrow.
 
@@ -157,8 +188,8 @@ If you're upgrading an existing v1 repo, you only need to:
 5. Trigger a manual workflow run
 
 Existing caches (`.cache/suburbs.json`) carry over. New caches
-(`.cache/clients.json`, `.cache/chains.json`, `.cache/nexy_sites.csv`) get
-created on first run.
+(`.cache/clients.json`, `.cache/chains.json`, `.cache/nexy_sites.csv`,
+`.cache/vicmap_areas.json`) get created on first run.
 
 ---
 
@@ -186,6 +217,13 @@ Configuration (repo **Settings → Secrets and variables → Actions**):
 | `NEXY_MIN_HOURS` | variable, default `6` | Minimum outage hours for a lead |
 | `NEXY_MAX_DAYS_AHEAD` | variable, default `21` | Don't create leads for outages further out than this |
 | `NEXY_SITES_URL` | variable, optional | Override the watch-list endpoint (defaults to `<CRM_BASE_URL>/api/intake/monitored-sites`) |
+| `NEXY_HOLD_CHANGES` | variable, default `true` (Dec 2026 roll-out) | `true` = existing leads keep being refreshed, but no new lead is opened and none is closed for a withdrawn match; the run log lists what is held. Set to `false` to release |
+| `VICMAP_TIME_BUDGET` | variable, default `420` | Seconds a run may spend asking the address register about new sites |
+| `GEOCODE_BUDGET` | variable, default `200` | OpenStreetMap lookups a run may make for sites the register could not place |
+| `GEOCODE_TIME_BUDGET` | variable, default `480` | Seconds a run may spend on those OpenStreetMap lookups, whichever limit is reached first |
+
+A manual run (Actions, Run workflow) can be started with **dry_run = true**:
+the map is rebuilt and nothing is sent to the CRM.
 
 The table's Hide / Confirm / Archive buttons call the CRM's intake endpoint
 directly from the browser and prompt once for the CRM's
@@ -197,6 +235,8 @@ directly from the browser and prompt once for the CRM's
 
 Outage data © Jemena. Map tiles © CARTO and OpenStreetMap contributors
 (ODbL). Chain data and street geometries © OpenStreetMap contributors.
+Address points, road network and locality boundaries © State of Victoria
+(Department of Energy, Environment and Climate Action), Vicmap, CC BY 4.0.
 
 This map is an unofficial visualisation. The "affected" determination is
 a best-effort estimate based on street-name and proximity matching —
