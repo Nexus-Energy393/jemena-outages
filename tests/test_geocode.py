@@ -548,6 +548,29 @@ class Ladder(unittest.TestCase):
         self.locate(cache, FakeVicmap({CW_KEY: street}))
         self.assertEqual((cache[CW_KEY]["geocoded"], cache[CW_KEY]["via"]), ("address", "osm"))
 
+    def test_the_pin_leads_were_raised_from_is_remembered_through_every_step(self):
+        # Run 1: the register only knows the street, and OpenStreetMap is out of
+        # lookups. Run 2: OpenStreetMap finds the shop. The position to replay is
+        # the paddock the live map used, not the street midpoint in between.
+        street = geocode.make_result(-37.73, 145.112, "street", "vicmap-street", "on Main Road, LOWER PLENTY")
+        cache = {CW_KEY: dict(OLD_PADDOCK)}
+        self.locate(cache, FakeVicmap({CW_KEY: street}), osm_budget=0)
+        self.assertEqual((cache[CW_KEY]["pending"], cache[CW_KEY]["was"]["lat"]), ("osm", OLD_PADDOCK["lat"]))
+        self.osm_mock.return_value = {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "chemist",
+                                      "name": "Chemist Warehouse", "address": {"road": "Main Road", "suburb": "Lower Plenty", "postcode": "3093"}}
+        stats = self.locate(cache, FakeVicmap({}))
+        self.assertEqual((cache[CW_KEY]["geocoded"], cache[CW_KEY]["was"]["lat"]), ("address", OLD_PADDOCK["lat"]))
+        self.assertEqual(stats["moved"], 1)
+
+    def test_a_slow_search_stops_at_its_time_limit(self):
+        clients = [{**CW, "name": f"Shop {i}"} for i in range(5)]
+        cache = {}
+        stats = scrape.locate_sites([(c, scrape._client_cache_key(c)) for c in clients], cache, AREAS,
+                                    vicmap=FakeVicmap({}), osm_time_s=0)
+        self.osm_mock.assert_not_called()
+        self.assertEqual(stats["deferred"], 5)
+        self.assertTrue(all(v.get("pending") == "osm" for v in cache.values()))
+
     def test_openstreetmap_returning_only_the_suburb_is_not_a_pin(self):
         self.osm_mock.return_value = {"lat": "-37.7388", "lon": "145.1162", "class": "boundary", "type": "administrative",
                                       "addresstype": "suburb", "address": {"suburb": "Lower Plenty"}}
@@ -583,15 +606,102 @@ class Ladder(unittest.TestCase):
         # with no road in the address at all, the named premises is all there is to go on
         self.assertIsNotNone(scrape._classify_nominatim(elsewhere, lower_plenty("Shop 2, Plaza"), "name"))
 
+    def test_a_business_found_by_name_must_be_that_business_in_that_suburb(self):
+        site = lower_plenty("Main Road")
+        hit = lambda name, suburb="Lower Plenty", postcode="3093": {  # noqa: E731
+            "lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "chemist", "name": name,
+            "address": {"road": "Main Road", "suburb": suburb, "postcode": postcode}}
+        self.assertIsNotNone(scrape._classify_nominatim(hit("Chemist Warehouse Lower Plenty"), site, "name"))
+        self.assertIsNone(scrape._classify_nominatim(hit("Priceline Pharmacy"), site, "name"))
+        # Wallan's IGA is not the Wandong IGA further up the same road
+        self.assertIsNone(scrape._classify_nominatim(hit("Chemist Warehouse", "Montmorency", "3094"), site, "name"))
+        # the register files some shops under the neighbouring name: the postcode still ties them down
+        self.assertIsNotNone(scrape._classify_nominatim(hit("Chemist Warehouse", "Viewbank", "3093"), site, "name"))
+        # a nameless hit was not found by name
+        self.assertIsNone(scrape._classify_nominatim(hit(""), site, "name"))
+
+    def test_a_name_hit_for_an_address_nobody_could_read_is_only_approximate(self):
+        site = lower_plenty("36 to 38 Eaton Mall")                    # a numbered address the parser cannot place
+        self.assertEqual(site.parsed.kind, "empty")
+        hit = {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "chemist", "name": "Chemist Warehouse",
+               "address": {"road": "Para Road", "suburb": "Lower Plenty", "postcode": "3093"}}
+        res = scrape._classify_nominatim(hit, site, "name")
+        self.assertEqual(res["geocoded"], "street")
+        self.assertIn("could not be read", res["matched"])
+        # "Ringwood, 3134" as the whole address is not a number nobody could read
+        self.assertEqual(scrape._classify_nominatim(hit, lower_plenty("Lower Plenty, 3093"), "name")["geocoded"], "address")
+
     def test_an_address_search_that_lands_on_another_building_only_gives_the_street(self):
         site = lower_plenty()                                         # 45 to 49 Main Road
-        hit = lambda number, road="Main Road": {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "supermarket",  # noqa: E731
-                                                "address": {"house_number": number, "road": road, "suburb": "Lower Plenty", "postcode": "3093"}}
+        hit = lambda number, road="Main Road", name="": {  # noqa: E731
+            "lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "supermarket", "name": name,
+            "address": {"house_number": number, "road": road, "suburb": "Lower Plenty", "postcode": "3093"}}
         self.assertEqual(scrape._classify_nominatim(hit("45"), site)["geocoded"], "address")
+        self.assertEqual(scrape._classify_nominatim(hit("41-47"), site)["geocoded"], "address")
         self.assertEqual(scrape._classify_nominatim(hit("312"), site)["geocoded"], "street")
+        self.assertEqual(scrape._classify_nominatim(hit(""), site)["geocoded"], "street")
         self.assertIsNone(scrape._classify_nominatim(hit("45", "Para Road"), site))
-        # a centre searched for by name is the place itself, whatever road it is filed on
-        self.assertEqual(scrape._classify_nominatim(hit("1", "Para Road"), site, "place")["geocoded"], "address")
+        # a road with two names: the same number AND the same business is enough
+        self.assertIsNone(scrape._classify_nominatim(hit("45-49", "Para Road", "Aldi"), site))
+        self.assertEqual(scrape._classify_nominatim(hit("45-49", "Para Road", "Chemist Warehouse"), site)["geocoded"], "address")
+        # a road searched for on its own is only ever the road
+        self.assertEqual(scrape._classify_nominatim(hit("45"), lower_plenty("Main Road"), "street")["geocoded"], "street")
+
+    def test_compass_words_and_bare_road_names_are_the_same_road(self):
+        self.assertTrue(scrape._same_road(lower_plenty("3895 Gippsland Highway"), "South Gippsland Highway"))
+        self.assertTrue(scrape._same_road(lower_plenty("Tenancy 1, 2 Lakeside Link"), "Lakeside Link"))
+        self.assertFalse(scrape._same_road(lower_plenty("2 Lakeside Link"), "Lakeside Boulevard"))
+        self.assertFalse(scrape._same_road(lower_plenty("45 Main Road"), "Old Main Road"))
+
+    def test_a_place_must_be_the_place_that_was_asked_for(self):
+        def site(address, name="McDonalds Lower Plenty"):
+            return Site.build("k", name, address, "Lower Plenty", "3093", AREAS)
+        hit = lambda name: {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "mall", "name": name,  # noqa: E731
+                            "address": {"road": "Para Road", "suburb": "Lower Plenty", "postcode": "3093"}}
+        centre = site("Shop 12, Lower Plenty Plaza Shopping Centre")
+        # whatever road OpenStreetMap files the centre on, it is the centre
+        self.assertEqual(scrape._classify_nominatim(hit("Lower Plenty Plaza"), centre, "place")["geocoded"], "address")
+        self.assertIsNone(scrape._classify_nominatim(hit("Lower Plenty Primary School"), centre, "place"))
+        self.assertIsNone(scrape._classify_nominatim(hit("BP One Stop - Warrnambool"), site("BP Warrnambool, 10691 Princes Hwy"), "place"))
+        self.assertIsNone(scrape._classify_nominatim(hit("War Memorial"), site("Cnr Victoria Cross Parade, War"), "place"))
+        self.assertTrue(scrape._is_the_place("Westfield Knox", "Knox City Shopping Centre"))
+        self.assertTrue(scrape._is_the_place("Central Square SC", "Central Square Shopping Centre"))
+        self.assertFalse(scrape._is_the_place("Terminal 2", "Quest Melbourne Airport"))
+
+    def test_the_suburb_written_first_is_not_a_place_to_search_for(self):
+        modes = lambda s: [m for _, m in scrape._osm_queries(s)]  # noqa: E731
+        s = Site.build("k", "McDonalds Lower Plenty", "Lower Plenty, Main Rd", "Lower Plenty", "3093", AREAS)
+        self.assertEqual(modes(s), ["name"])
+        self.assertEqual(modes(lower_plenty()), ["address", "name"])
+        self.assertEqual(modes(lower_plenty("Shop 4, Box Hill Central")), ["place", "name"])
+
+    def test_a_site_with_no_suburb_or_postcode_is_only_pinned_by_a_name_that_says_where_it_is(self):
+        def site(address, name=None):
+            return Site.build("k", name or address, address, "", "", AREAS)
+        def hit(name, number="", road="", suburb="", postcode=""):
+            return {"lat": "-37.7282", "lon": "145.1110", "class": "shop", "type": "supermarket", "name": name,
+                    "address": {"house_number": number, "road": road, "suburb": suburb, "postcode": postcode}}
+        # a head office overseas: 439 King Street West, Toronto is not 439 King Street, West Melbourne
+        toronto = site("439 King Street West, M5V 1K4, Ontario", "McCain Foods")
+        self.assertEqual(scrape._osm_queries(toronto), [])
+        self.assertIsNone(scrape._classify_nominatim(hit("", "439", "King Street", "West Melbourne", "3003"), toronto))
+        # "Aldi Seville" says where it is; so does a shopping centre
+        self.assertIsNotNone(scrape._classify_nominatim(hit("Aldi", "638", "Warburton Highway", "Seville", "3139"), site("Aldi Seville"), "place"))
+        self.assertIsNotNone(scrape._classify_nominatim(hit("ALDI", "313", "Doncaster Road", "Balwyn North", "3104"), site("Aldi Balwyn"), "place"))
+        self.assertIsNotNone(scrape._classify_nominatim(hit("Northland Shopping Centre", "50", "Murray Road", "Preston", "3072"),
+                                                        site("Northland Shopping Centre"), "place"))
+        # a head office row with only the brand for an address is not one particular branch
+        self.assertIsNone(scrape._classify_nominatim(hit("Benetas Bateman House Day Centre", "99", "Osborne Street", "Williamstown", "3016"),
+                                                     site("Benetas"), "place"))
+        self.assertIsNone(scrape._classify_nominatim(hit("Aldi", "638", "Warburton Highway", "Seville", "3139"), site("Aldi"), "place"))
+        self.assertIsNone(scrape._classify_nominatim(hit("Aldi", "1", "High Street", "Kew", "3101"), site("Aldi Seville"), "place"))
+
+    def test_an_interstate_site_is_tied_down_by_its_own_suburb_or_postcode(self):
+        albury = Site.build("k", "ALDI Stores - Albury", "617 - 621 Young Street", "Albury", "2640", AREAS)
+        hit = lambda suburb, postcode: {"lat": "-36.08", "lon": "146.92", "class": "shop", "type": "supermarket", "name": "ALDI",  # noqa: E731
+                                        "address": {"house_number": "617-621", "road": "Young Street", "suburb": suburb, "postcode": postcode}}
+        self.assertEqual(scrape._classify_nominatim(hit("Albury", "2640"), albury)["geocoded"], "address")
+        self.assertIsNone(scrape._classify_nominatim(hit("Dingley Village", "3172"), albury))
 
     def test_a_hit_in_the_wrong_part_of_the_state_is_refused(self):
         site = lower_plenty()

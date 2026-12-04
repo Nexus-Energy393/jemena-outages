@@ -83,6 +83,7 @@ jobs:
           # Site lookups: seconds for the address register, lookups for OpenStreetMap.
           VICMAP_TIME_BUDGET: ${{ vars.VICMAP_TIME_BUDGET || '420' }}
           GEOCODE_BUDGET: ${{ github.event.inputs.geocode_budget || vars.GEOCODE_BUDGET || '200' }}
+          GEOCODE_TIME_BUDGET: ${{ vars.GEOCODE_TIME_BUDGET || '480' }}
           # Dec 2026 roll-out of register-based pins: existing leads keep being
           # refreshed, but no lead is opened or closed on the strength of the
           # new pins until Justin has seen the list (it is in the run log).

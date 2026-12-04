@@ -51,7 +51,7 @@ from pathlib import Path
 import requests
 
 import geocode as geo
-from addressing import street_for_matching
+from addressing import street_for_matching, strip_locality_tail
 
 
 # ---------------------------------------------------------------------------
@@ -898,30 +898,103 @@ def _pin_needs_lookup(entry) -> bool:
     return False
 
 
+_COMPASS = frozenset({"NORTH", "SOUTH", "EAST", "WEST"})
+
+
 def _same_road(site, osm_road: str) -> bool:
     """Is the road OpenStreetMap gives a hit the road the site's address names?"""
-    from addressing import parse_address as _parse
+    from addressing import parse_address as _parse, types_compatible
     theirs = _parse(osm_road or "").road
     ours = [r for r in (site.parsed.road, site.parsed.cross) if r]
+    squash = lambda n: re.sub(r"[^A-Z0-9]", "", n.upper())  # noqa: E731
+    if ours and osm_road and not theirs:
+        # "Lakeside Link" on its own does not read as a road; next to ours it does.
+        return any(squash(osm_road) == squash(f"{v} {r.type}") for r in ours for v in r.name_variants())
     if not theirs or not ours:
         return False
-    squash = lambda n: re.sub(r"[^A-Z0-9]", "", n)  # noqa: E731
+    # "Geelong St" may be Geelong Road; Lakeside Link is not Lakeside Boulevard.
+    ours = [r for r in ours if not r.type or not theirs.type or types_compatible(r.type, theirs.type)]
     names = {squash(v) for v in theirs.name_variants()}
-    return any(names & {squash(v) for v in r.name_variants()} for r in ours)
+    if any(names & {squash(v) for v in r.name_variants()} for r in ours):
+        return True
+    # "3895 Gippsland Highway" is on the South Gippsland Highway.
+    bare = lambda n: frozenset(n.split()) - _COMPASS  # noqa: E731
+    return any(bare(theirs.name) and bare(theirs.name) == bare(r.name) for r in ours)
+
+
+# Words that say what kind of place something is, not which one.
+_PLACE_WORDS = {"SHOPPING", "CENTRE", "CENTER", "THE", "SC", "MALL", "PLAZA", "WESTFIELD", "STOCKLAND", "CITY",
+                "CENTRAL", "VILLAGE", "TOWN", "SQUARE", "MARKETPLACE", "AND"}
+_CENTRE_WORDS = {"SHOPPING", "CENTRE", "CENTER", "SC", "MALL", "PLAZA", "WESTFIELD", "STOCKLAND", "VILLAGE",
+                 "MARKETPLACE", "ARCADE"}
+_BRAND_WORDS = {"THE", "AND", "PTY", "LTD", "AUSTRALIA", "GROUP", "STORE", "STORES"}
+# Words that are never the name of a place on their own.
+_NOT_A_PLACE = _COMPASS | {"CENTRAL", "VIC", "VICTORIA", "NSW", "QLD", "SA", "WA", "TAS", "NT", "ACT", "AUSTRALIA",
+                           "SHOP", "UNIT", "LEVEL", "GROUND", "FLOOR", "LOT", "TENANCY", "SUITE"}
+_NOT_A_PLACE = _NOT_A_PLACE - {"CENTRAL"}             # "Box Hill Central" is a place
+_OSM_LOCALITY_KEYS = ("suburb", "town", "village", "hamlet", "city_district", "neighbourhood", "quarter",
+                      "locality", "city", "municipality")
+
+
+def _name_tokens(text: str, drop=frozenset()) -> set:
+    """'McDonald's (24 hr)' -> {'MCDONALDS'}."""
+    text = re.sub(r"\(.*?\)", " ", text or "")
+    text = re.sub(r"\bS/C\b\.?", " SHOPPING CENTRE ", text, flags=re.IGNORECASE)
+    text = re.sub("['\u2019`]", "", text.upper())
+    return {t for t in re.split(r"[^A-Z0-9]+", text) if t} - set(drop)
+
+
+def _is_the_place(asked: str, found: str) -> bool:
+    """Is the thing OpenStreetMap found the place that was asked for, and not
+    something more particular? 'Westfield Knox' is 'Knox City Shopping
+    Centre'; 'BP Warrnambool' is not 'BP One Stop - Warrnambool'."""
+    a_all, f_all = _name_tokens(asked), _name_tokens(found)
+    if "SC" in a_all:
+        a_all = (a_all - {"SC"}) | {"SHOPPING", "CENTRE"}
+    a, f = a_all - _PLACE_WORDS, f_all - _PLACE_WORDS
+    if not f_all:
+        return False
+    if a and f:
+        return f <= a
+    return not a and not f and (f_all <= a_all or a_all <= f_all)   # "Central Square" and nothing else
+
+
+def _osm_hit_name(r) -> str:
+    addr = r.get("address") or {}
+    return r.get("name") or addr.get(r.get("type") or "") or addr.get(r.get("class") or "") or ""
+
+
+def _osm_house_numbers(text) -> tuple | None:
+    """'58-82' -> (58, 82), '25' -> (25, 25), 'LOT 3' -> None."""
+    nums = [int(n) for n in re.findall(r"\d+", str(text or ""))][:2]
+    if not nums or not re.match(r"\s*\d", str(text)):
+        return None
+    return (min(nums), max(nums))
 
 
 def _classify_nominatim(r, site, mode: str = "address") -> dict | None:
     """Turn an OpenStreetMap search hit into a pin, or None when the hit is
-    only an area (the suburb itself) or is in the wrong place.
+    only an area (the suburb itself), is in the wrong place, or is not the
+    thing that was asked for. The search returns its best guess for anything,
+    so every hit has to earn its place (measured on the first 252 hits, Dec
+    2026: one in twenty was somewhere else entirely, e.g. a Toronto head
+    office address pinned in West Melbourne, "Bayswater North" answered with
+    the primary school).
 
     mode says what was searched for, which decides how the hit is checked:
-      address / street  the hit must be on the road the address names, and a
-                        hit at a different house number only gives the street
-      name              the business by name. A suburb can have three
-                        7-Elevens, so the hit must stand on the road the
-                        address names (when it names one)
-      place             a centre or building by name ("Westfield Knox"): it is
-                        the place itself, whatever road OpenStreetMap files it on
+      address  house number and road. The hit must be on that road, and only
+               a hit at that number is the building; any other is the street.
+      street   the road alone. Only ever the street.
+      name     the business by name. A town can have three 7-Elevens, so the
+               hit must carry the brand, be in the stated suburb or postcode,
+               and stand on the road the address names (when it names one).
+      place    a centre or building by name ("Westfield Knox"). The hit must
+               be that place and nothing more particular ("BP Warrnambool" is
+               not "BP One Stop - Warrnambool"), whatever road it is filed on.
+
+    A site with no suburb or postcode at all gives nothing to check a hit
+    against, so only a place whose name also says where it is ("Aldi Seville",
+    "Northland Shopping Centre") can be pinned.
     """
     try:
         lat, lng = float(r["lat"]), float(r["lon"])
@@ -934,31 +1007,71 @@ def _classify_nominatim(r, site, mode: str = "address") -> dict | None:
     if cls in ("boundary", "place") and (typ in _NOMINATIM_AREA or kind in _NOMINATIM_AREA):
         return None
     addr = r.get("address") or {}
+    hit_name = _osm_hit_name(r)
+    hit_places = [_name_tokens(addr.get(k)) for k in _OSM_LOCALITY_KEYS if addr.get(k)]
+    site_places = [t for t in (_name_tokens(x) for x in [site.suburb, *site.localities] if x) if t]
+    same_postcode = bool(site.postcode and str(addr.get("postcode") or "") == site.postcode)
+    same_suburb = any(t in hit_places for t in site_places)
+
+    # Where: every hit has to be tied to where the CRM says the site is.
+    anchored = bool(site.wide_box or site.postcode or site_places)
     if site.wide_box:
         s_, w_, n_, e_ = site.wide_box
         if not (s_ <= lat <= n_ and w_ <= lng <= e_):
             return None                               # right name, wrong part of the State
-    elif site.postcode and addr.get("postcode") and str(addr.get("postcode")) != site.postcode:
+    elif anchored and not (same_postcode or same_suburb):
         return None
+    if not anchored and mode != "place":
+        return None                                   # a bare street address could be anywhere
+
+    # What: is the hit the thing that was searched for?
     names_road = bool(site.parsed.road or site.parsed.cross)
-    if mode == "name" and names_road and not _same_road(site, addr.get("road")):
-        return None
-    if mode in ("address", "street") and names_road and addr.get("road") and not _same_road(site, addr.get("road")):
-        return None
-    precision = "street" if cls == "highway" else "address"
-    if mode == "address" and precision == "address" and site.parsed.number and addr.get("house_number"):
-        m = re.match(r"\d+", str(addr["house_number"]))
-        first, last = site.parsed.number
-        if m and not (first - 2 <= int(m.group()) <= last + 2):
+    brand = _name_tokens(_site_brand(site), _BRAND_WORDS)
+    found = _name_tokens(hit_name, _BRAND_WORDS)
+    shared = brand & found
+    is_brand = bool(shared) and (shared == brand or shared == found or len(shared) >= 2)
+    theirs = _osm_house_numbers(addr.get("house_number"))
+    note = ""
+    if mode in ("address", "street"):
+        if names_road and addr.get("road") and not _same_road(site, addr.get("road")):
+            # A road with two names ("Dandenong-Hastings Road" is the Western
+            # Port Highway) still passes when the number AND the business agree.
+            if not (mode == "address" and is_brand and theirs and theirs == tuple(site.parsed.number or ())):
+                return None
+    elif mode == "name":
+        if not is_brand:
+            return None
+        if not (same_postcode or same_suburb):
+            return None                               # the same brand in the next town along
+        if names_road and not _same_road(site, addr.get("road")):
+            return None
+        if site.parsed.kind == "empty" and re.search(r"\d", strip_locality_tail(site.address, site.suburb, site.postcode)):
+            note = " (the same business in this suburb; the address in the CRM could not be read)"
+    elif mode == "place":
+        if not _is_the_place(site.parsed.place, hit_name):
+            return None
+        if not anchored:
+            # Nothing says where the site is except the name itself. "Aldi
+            # Seville" does; so does a shopping centre, there being one of it.
+            # "Benetas" alone is not one particular Benetas.
+            unsaid = _name_tokens(site.parsed.place, _PLACE_WORDS) - _name_tokens(hit_name)
+            says_where = bool(unsaid) and any(unsaid <= t for t in hit_places)
+            one_of_a_kind = not unsaid and bool(_name_tokens(site.parsed.place) & _CENTRE_WORDS)
+            if not (says_where or one_of_a_kind):
+                return None
+
+    precision = "street" if cls == "highway" or mode == "street" or note else "address"
+    if mode == "address" and precision == "address":
+        first, last = site.parsed.number or (0, 0)
+        if not theirs or theirs[1] < first - 2 or theirs[0] > last + 2:
             precision = "street"                      # right road, somebody else's building
     label = ", ".join(x for x in (
         " ".join(y for y in (addr.get("house_number"), addr.get("road")) if y),
-        addr.get("suburb") or addr.get("town") or addr.get("city") or addr.get("village") or "",
+        addr.get("suburb") or addr.get("town") or addr.get("village") or addr.get("city") or "",
         addr.get("postcode") or "") if x) or (r.get("display_name") or "")[:80]
-    name = r.get("name") or addr.get(typ) or ""
-    matched = f"OpenStreetMap: {name + ', ' if name and name not in label else ''}{label}"
+    matched = f"OpenStreetMap: {hit_name + ', ' if hit_name and hit_name not in label else ''}{label}"
     if precision == "street":
-        matched += " (road only, no house number)"
+        matched += note or (" (road only, no house number)" if cls == "highway" else " (same road, a different building)")
     return geo.make_result(lat, lng, precision, "osm" if precision == "address" else "osm-street", matched)
 
 
@@ -967,30 +1080,41 @@ def _site_brand(site) -> str:
     name = site.name
     if site.suburb:
         name = re.sub(re.escape(site.suburb), "", name, flags=re.IGNORECASE)
-    name = re.sub(r"\s+[-\u2013\u2014|]\s*$", "", name.strip())
+    name = re.sub(r"\s+[-–—|]\s*$", "", name.strip())
     return re.sub(r"\s+", " ", name).strip(" -,")
 
 
-def nominatim_locate(site, budget: list) -> dict | None:
-    """OpenStreetMap as the second opinion: for interstate sites, addresses
-    the register does not hold, and premises known only by name ("Shop 12,
-    Westfield Knox"). budget is a one-item list counting the lookups left.
-    Raises OsmUnavailable when a search could not be made."""
+def _osm_queries(site) -> list:
+    """The searches worth making for one site: [(text, mode)], best first."""
     p = site.parsed
     tail = ", ".join(x for x in (site.suburb, site.postcode, "Victoria" if site.in_victoria else "", "Australia") if x)
-    queries = []                                   # (text, what was searched for)
-    if p.kind == "address" and p.road:
+    anchored = bool(site.wide_box or site.suburb or site.postcode)
+    queries = []
+    if p.kind == "address" and p.road and anchored:
         queries.append((f"{p.number[0]} {p.road.label()}, {tail}", "address"))
-    if p.place:
-        place = re.sub(r"\bS/?C\b\.?", "Shopping Centre", p.place, flags=re.IGNORECASE)
+    place = re.sub(r"\(.*?\)", " ", p.place or "")
+    place = re.sub(r"\s+", " ", re.sub(r"\bS/?C\b\.?", "Shopping Centre", place, flags=re.IGNORECASE)).strip(" ,")
+    # "Bayswater North, Canterbury Rd": the suburb written first is not a place,
+    # and neither is "NSW" on the end of a head office address.
+    said = set().union(*[_name_tokens(x) for x in [site.suburb, *site.localities] if x]) if (site.suburb or site.localities) else set()
+    words = _name_tokens(place) - said - _NOT_A_PLACE
+    if any(len(w) >= 3 and w.isalpha() for w in words) and (anchored or p.kind == "place"):
         queries.append((f"{place}, {tail}", "place"))
     brand = _site_brand(site)
     if brand and site.suburb:
         queries.append((f"{brand}, {tail}", "name"))
-    if p.kind in ("street", "corner") and p.road and not brand:
+    if p.kind in ("street", "corner") and p.road and not brand and anchored:
         queries.append((f"{p.road.label()}, {tail}", "street"))
+    return queries[:3]
+
+
+def nominatim_locate(site, budget: list) -> dict | None:
+    """OpenStreetMap as the second opinion: for addresses the register does
+    not hold and premises known only by name ("Shop 12, Westfield Knox").
+    budget is a one-item list counting the lookups left. Raises
+    OsmUnavailable when a search could not be made."""
     best = None
-    for q, mode in queries[:3]:
+    for q, mode in _osm_queries(site):
         if budget[0] <= 0:
             break
         budget[0] -= 1
@@ -1018,10 +1142,14 @@ def _suburb_pin(site, areas) -> dict | None:
 
 
 def _remember_move(entry: dict, old) -> None:
-    """A site whose pin has been corrected keeps its old position for a
-    month. Leads were raised from the old position; the matcher uses it to
-    find the ones the corrected pin no longer supports, and closes them."""
-    if entry.get("geocoded") != "address" or not _pin_located(old):
+    """A site whose pin has moved keeps its old position for a month. Leads
+    were raised from the old position; once the site is pinned on its
+    building the matcher uses it to find the leads the corrected pin no
+    longer supports, and closes them. Kept through every step on the way
+    there (register says "street", OpenStreetMap finds the shop two runs
+    later): what matters is where the pin was when leads were last raised
+    from it, not where it paused in between."""
+    if not _pin_located(old):
         return
     if isinstance(old.get("was"), dict) and _days_since(old["was"].get("at")) < MOVED_PIN_KEEP_DAYS:
         entry["was"] = old["was"]                     # still inside the month from an earlier move
@@ -1032,7 +1160,7 @@ def _remember_move(entry: dict, old) -> None:
 
 
 def locate_sites(pending: list, cache: dict, areas=None, vicmap=None, time_budget_s: float = 420.0,
-                 osm_budget: int = 200) -> dict:
+                 osm_budget: int = 200, osm_time_s: float = 480.0) -> dict:
     """pending: [(client, cache_key)]. Writes each decided site into `cache`
     and returns counts for the run log. A site that could not be asked about
     this run (out of time, service down) is left exactly as it was."""
@@ -1055,19 +1183,23 @@ def locate_sites(pending: list, cache: dict, areas=None, vicmap=None, time_budge
         print(f"::warning::Vicmap lookup failed, falling back to OpenStreetMap for this run: {e}", flush=True)
         _note_health("vicmap", False, 0, str(e))
     budget = [osm_budget]
+    osm_until = time.time() + osm_time_s               # a slow search must not eat the run either
     osm_misses = 0                                     # searches in a row that could not be made
     for client, key in pending:
         site, old = sites[key], cache.get(key)
         askable = site.in_victoria and site.box and site.parsed.kind in ("address", "corner", "street")
         entry = vic_results.get(key)
         if key in waiting:
-            entry = {k: v for k, v in old.items() if k not in ("pending", "was")} if old.get("geocoded") == "street" else None
+            # What the register said last run (street level), or nothing: a site
+            # parked on the pin it already had is still looking for its first answer.
+            entry = ({k: v for k, v in old.items() if k not in ("pending", "was")}
+                     if old.get("geocoded") == "street" and str(old.get("via", "")).startswith("vicmap") else None)
         elif askable and key not in vic_asked and not entry:
             stats["deferred"] += 1                     # never (fully) asked: try again next run
             continue
         if not entry or entry["geocoded"] != "address":
             osm, asked_osm = None, False
-            if budget[0] > 0 and osm_misses < 3:
+            if budget[0] > 0 and osm_misses < 3 and time.time() < osm_until:
                 try:
                     osm = nominatim_locate(site, budget)
                     asked_osm, osm_misses = True, 0
@@ -1081,6 +1213,8 @@ def locate_sites(pending: list, cache: dict, areas=None, vicmap=None, time_budge
                 # site is never written off as "not found" without being asked about.
                 parked = dict(entry) if entry else (dict(old) if _pin_located(old) else {"unlocated": True})
                 parked.update({"v": geo.GEOCODER_VERSION, "pending": "osm", "at": today})
+                if entry:
+                    _remember_move(parked, old)
                 cache[key] = parked
                 stats["deferred"] += 1
                 continue
@@ -1096,7 +1230,7 @@ def locate_sites(pending: list, cache: dict, areas=None, vicmap=None, time_budge
         entry = dict(entry)
         entry["at"] = today
         _remember_move(entry, old)
-        if "was" in entry:
+        if "was" in entry and entry["geocoded"] == "address":
             stats["moved"] += 1
         cache[key] = entry
         stats[{"address": "address", "street": "street"}.get(entry["geocoded"], "suburb")] += 1
@@ -1574,6 +1708,7 @@ def assemble_clients():
     # for at most GEOCODE_BUDGET lookups (it allows about one a second); what
     # is left over keeps the pin it had and is picked up on the following runs.
     osm_budget = int(os.environ.get("GEOCODE_BUDGET", "200"))
+    osm_seconds = float(os.environ.get("GEOCODE_TIME_BUDGET", "480"))
     vicmap_seconds = float(os.environ.get("VICMAP_TIME_BUDGET", "420"))
     client_cache = load_cache("clients.json")
 
@@ -1599,7 +1734,8 @@ def assemble_clients():
                 areas = geo.Areas.download()
             except Exception as e:  # noqa: BLE001
                 print(f"::warning::Could not refresh suburb extents (using the saved copy): {e}", flush=True)
-        stats = locate_sites(pending, client_cache, areas, time_budget_s=vicmap_seconds, osm_budget=osm_budget)
+        stats = locate_sites(pending, client_cache, areas, time_budget_s=vicmap_seconds, osm_budget=osm_budget,
+                             osm_time_s=osm_seconds)
         save_cache("clients.json", client_cache)
         print(f"[geocode] {stats['asked']} site(s) looked up: {stats['address']} at their address, "
               f"{stats['street']} street level, {stats['suburb']} suburb only, {stats['unlocated']} not found, "

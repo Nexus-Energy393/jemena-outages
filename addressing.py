@@ -335,7 +335,8 @@ def locality_variants(suburb: str) -> list[str]:
 def _numbered(piece: str, share_type: str = ""):
     """Find 'number + road' in a piece of text. Returns (number, alts, road) or None.
     share_type: a plural type used elsewhere in the address ("... Streets")."""
-    piece = _drop_service_road(piece)
+    # "T4/249 Middleborough Road": a tenancy code in front of the street number is not part of it.
+    piece = re.sub(r"^\s*[A-Za-z]{1,3}-?\d+[A-Za-z]?\s*/\s*(?=\d)", "", _drop_service_road(piece))
     m = _RE_NUMBERED_END.search(piece) or _RE_NUMBERED_ANY.search(piece)
     typeless = False
     assumed_type = ""

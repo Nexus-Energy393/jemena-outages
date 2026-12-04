@@ -220,6 +220,7 @@ Configuration (repo **Settings → Secrets and variables → Actions**):
 | `NEXY_HOLD_CHANGES` | variable, default `true` (Dec 2026 roll-out) | `true` = existing leads keep being refreshed, but no new lead is opened and none is closed for a withdrawn match; the run log lists what is held. Set to `false` to release |
 | `VICMAP_TIME_BUDGET` | variable, default `420` | Seconds a run may spend asking the address register about new sites |
 | `GEOCODE_BUDGET` | variable, default `200` | OpenStreetMap lookups a run may make for sites the register could not place |
+| `GEOCODE_TIME_BUDGET` | variable, default `480` | Seconds a run may spend on those OpenStreetMap lookups, whichever limit is reached first |
 
 A manual run (Actions, Run workflow) can be started with **dry_run = true**:
 the map is rebuilt and nothing is sent to the CRM.
