@@ -1,5 +1,5 @@
 {
-  "extracted": "Thu 17 Dec 2026, 07:38 PM Melbourne time",
+  "extracted": "Fri 18 Dec 2026, 11:52 AM Melbourne time",
   "sources": {
     "jemena-map-feed": {
       "ok": true,
@@ -13,13 +13,18 @@
     },
     "ausnet": {
       "ok": true,
-      "count": 121,
+      "count": 127,
       "detail": ""
     },
     "citipower-powercor-united-energy": {
       "ok": true,
-      "count": 1,
+      "count": 4,
       "detail": "live outages only, none in advance"
+    },
+    "vicmap": {
+      "ok": true,
+      "count": 0,
+      "detail": "0 queries, 0 failed"
     }
   },
   "verify": {
@@ -39,12 +44,12 @@
   },
   "leads": {
     "created": 0,
-    "updated": 13,
-    "cancelled": 0,
+    "updated": 11,
+    "cancelled": 2,
     "retracted": 0,
     "skipped": 9,
     "errors": 0,
-    "held_new": 31,
+    "held_new": 38,
     "held_closures": 1,
     "holding": true,
     "configured": true,
