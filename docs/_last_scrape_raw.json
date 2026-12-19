@@ -222,7 +222,7 @@
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-19T06:28:32.465Z",
+    "LastUpdatedTime": "2026-12-19T13:23:56.349Z",
     "FeedReceivedTime": "2026-12-01T03:04:28.039Z",
     "History": null
   },
@@ -474,7 +474,7 @@
         }
       ]
     ],
-    "LastUpdatedTime": "2026-12-19T06:28:32.465Z",
+    "LastUpdatedTime": "2026-12-19T13:23:56.349Z",
     "FeedReceivedTime": "2026-12-17T03:28:49.739Z",
     "History": null
   },
@@ -493,7 +493,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-19T06:28:32.465Z",
+    "LastUpdatedTime": "2026-12-19T13:23:56.349Z",
     "FeedReceivedTime": "2026-12-18T23:17:09.356Z",
     "History": [
       {
@@ -1359,7 +1359,7 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-19T06:28:32.465Z",
+    "LastUpdatedTime": "2026-12-19T13:23:56.349Z",
     "FeedReceivedTime": "2026-12-19T03:05:57.929Z",
     "History": [
       {
@@ -1894,234 +1894,246 @@
     "DispatchedTime": "2026-12-19T05:22:03",
     "EventId": "J.26.0154479",
     "Type": "Unplanned",
-    "Status": "Acknowledged",
-    "Cause": "Under Investigation",
+    "Status": "In Progress (ZM10)",
+    "Cause": "Network equipment fault",
     "StartTime": "2026-12-19T16:20:27",
-    "RestorationTime": null,
-    "ImpactedCustomers": 78,
-    "LocationGeoJson": {
-      "type": "Feature",
-      "properties": {
-        "eventId": "J.26.0154479",
-        "customerReference": "",
-        "customersOff": "78",
-        "status": "Acknowledged",
-        "type": "Unplanned",
-        "resolvedFlag": "false",
-        "showOutageFlag": "true",
-        "symptoms": [],
-        "cause": "Under Investigation",
-        "startTime": "2026-12-19T16:20:27",
-        "restoreTime": "",
-        "dispatchedTime": "2026-12-19T05:22:03",
-        "etr": "2026-12-19T20:26:07",
-        "plannedStartTime": "",
-        "plannedEndTime": "",
-        "lastUpdateTime": "2026-12-19T16:27:09"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          144.96500906291968,
-          -37.74106154271715
-        ]
-      }
-    },
-    "Location": {
-      "Latitude": -37.74106154271715,
-      "Longitude": 144.96500906291968
-    },
-    "ImpactedSuburbs": [
+    "RestorationTime": "2026-12-19T18:51:25",
+    "ImpactedCustomers": 0,
+    "LocationGeoJson": null,
+    "Location": null,
+    "ImpactedSuburbs": [],
+    "ImpactedAreaGeoJson": null,
+    "ImpactedArea": null,
+    "LastUpdatedTime": "2026-12-19T13:23:56.349Z",
+    "FeedReceivedTime": "2026-12-19T08:11:05.589Z",
+    "History": [
       {
-        "SuburbName": "COBURG",
-        "PostCode": 3058,
-        "Streets": [
-          "BELL ST",
-          "BELL STREET",
-          "MCKAY ST",
-          "SYDNEY RD"
-        ]
-      }
-    ],
-    "ImpactedAreaGeoJson": {
-      "type": "Feature",
-      "properties": {
-        "eventId": "J.26.0154479",
-        "customerReference": "",
-        "customersOff": "78",
-        "status": "Acknowledged",
-        "type": "Unplanned",
-        "resolvedFlag": "false",
-        "showOutageFlag": "true",
-        "symptoms": [],
-        "cause": "Under Investigation",
-        "startTime": "2026-12-19T16:20:27",
-        "restoreTime": "",
-        "dispatchedTime": "2026-12-19T05:22:03",
-        "etr": "2026-12-19T20:26:07",
-        "plannedStartTime": "",
-        "plannedEndTime": "",
-        "lastUpdateTime": "2026-12-19T16:27:09"
-      },
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              144.96528977339054,
-              -37.74194020175839
-            ],
-            [
-              144.96353259867462,
-              -37.74164283627095
-            ],
-            [
-              144.96346302665975,
-              -37.74160658356121
-            ],
-            [
-              144.96344281794674,
-              -37.741542664436786
-            ],
-            [
-              144.9635111640476,
-              -37.7411180083694
-            ],
-            [
-              144.96369721587158,
-              -37.74023123333042
-            ],
-            [
-              144.96372564791193,
-              -37.740184933691296
-            ],
-            [
-              144.96380303730817,
-              -37.74015554571741
-            ],
-            [
-              144.96419114824843,
-              -37.740196011426924
-            ],
-            [
-              144.96610710267052,
-              -37.740793352105825
-            ],
-            [
-              144.96652395653584,
-              -37.741004115929734
-            ],
-            [
-              144.9665660953993,
-              -37.74104266925297
-            ],
-            [
-              144.9665753078926,
-              -37.74109310428043
-            ],
-            [
-              144.96653582257335,
-              -37.74127288573411
-            ],
-            [
-              144.9658723784946,
-              -37.741930882093015
-            ],
-            [
-              144.96581136219862,
-              -37.74195879584857
-            ],
-            [
-              144.9656405611658,
-              -37.74196753971688
-            ],
-            [
-              144.96528977339054,
-              -37.74194020175839
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "COBURG",
+            "PostCode": 3058,
+            "Streets": [
+              "BELL ST",
+              "BELL STREET",
+              "MCKAY ST",
+              "SYDNEY RD"
             ]
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 67,
+            "eventId": "J.26.0154479",
+            "startTime": "2026-12-19T16:20:27",
+            "restoreTime": "2026-12-19T18:51:25",
+            "suburbs": [
+              {
+                "suburbName": "COBURG",
+                "postcode": 3058,
+                "streets": [
+                  "BELL ST",
+                  "BELL STREET",
+                  "MCKAY ST",
+                  "SYDNEY RD"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  144.96528977339054,
+                  -37.74194020175839
+                ],
+                [
+                  144.96353259867462,
+                  -37.74164283627095
+                ],
+                [
+                  144.96346302665975,
+                  -37.74160658356121
+                ],
+                [
+                  144.96344281794674,
+                  -37.741542664436786
+                ],
+                [
+                  144.9635111640476,
+                  -37.7411180083694
+                ],
+                [
+                  144.96369721587158,
+                  -37.74023123333042
+                ],
+                [
+                  144.96372564791193,
+                  -37.740184933691296
+                ],
+                [
+                  144.96380303730817,
+                  -37.74015554571741
+                ],
+                [
+                  144.96419114824843,
+                  -37.740196011426924
+                ],
+                [
+                  144.96610710267052,
+                  -37.740793352105825
+                ],
+                [
+                  144.96652395653584,
+                  -37.741004115929734
+                ],
+                [
+                  144.9665660953993,
+                  -37.74104266925297
+                ],
+                [
+                  144.9665753078926,
+                  -37.74109310428043
+                ],
+                [
+                  144.96653582257335,
+                  -37.74127288573411
+                ],
+                [
+                  144.9658723784946,
+                  -37.741930882093015
+                ],
+                [
+                  144.96581136219862,
+                  -37.74195879584857
+                ],
+                [
+                  144.9656405611658,
+                  -37.74196753971688
+                ],
+                [
+                  144.96528977339054,
+                  -37.74194020175839
+                ]
+              ]
+            ]
+          }
+        },
+        "ImpactedArea": [
+          [
+            {
+              "Latitude": -37.74194020175839,
+              "Longitude": 144.96528977339054
+            },
+            {
+              "Latitude": -37.74164283627095,
+              "Longitude": 144.96353259867462
+            },
+            {
+              "Latitude": -37.74160658356121,
+              "Longitude": 144.96346302665975
+            },
+            {
+              "Latitude": -37.741542664436786,
+              "Longitude": 144.96344281794674
+            },
+            {
+              "Latitude": -37.7411180083694,
+              "Longitude": 144.9635111640476
+            },
+            {
+              "Latitude": -37.74023123333042,
+              "Longitude": 144.96369721587158
+            },
+            {
+              "Latitude": -37.740184933691296,
+              "Longitude": 144.96372564791193
+            },
+            {
+              "Latitude": -37.74015554571741,
+              "Longitude": 144.96380303730817
+            },
+            {
+              "Latitude": -37.740196011426924,
+              "Longitude": 144.96419114824843
+            },
+            {
+              "Latitude": -37.740793352105825,
+              "Longitude": 144.96610710267052
+            },
+            {
+              "Latitude": -37.741004115929734,
+              "Longitude": 144.96652395653584
+            },
+            {
+              "Latitude": -37.74104266925297,
+              "Longitude": 144.9665660953993
+            },
+            {
+              "Latitude": -37.74109310428043,
+              "Longitude": 144.9665753078926
+            },
+            {
+              "Latitude": -37.74127288573411,
+              "Longitude": 144.96653582257335
+            },
+            {
+              "Latitude": -37.741930882093015,
+              "Longitude": 144.9658723784946
+            },
+            {
+              "Latitude": -37.74195879584857,
+              "Longitude": 144.96581136219862
+            },
+            {
+              "Latitude": -37.74196753971688,
+              "Longitude": 144.9656405611658
+            },
+            {
+              "Latitude": -37.74194020175839,
+              "Longitude": 144.96528977339054
+            }
           ]
-        ]
-      }
-    },
-    "ImpactedArea": [
-      [
-        {
-          "Latitude": -37.74194020175839,
-          "Longitude": 144.96528977339054
+        ],
+        "RestorationTime": "2026-12-19T18:51:25",
+        "ImpactedCustomers": 67,
+        "LocationGeoJson": {
+          "type": "Feature",
+          "properties": {
+            "type": "Historical",
+            "customersOff": 67,
+            "eventId": "J.26.0154479",
+            "startTime": "2026-12-19T16:20:27",
+            "restoreTime": "2026-12-19T18:51:25",
+            "suburbs": [
+              {
+                "suburbName": "COBURG",
+                "postcode": 3058,
+                "streets": [
+                  "BELL ST",
+                  "BELL STREET",
+                  "MCKAY ST",
+                  "SYDNEY RD"
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              144.96500906291968,
+              -37.74106154271715
+            ]
+          }
         },
-        {
-          "Latitude": -37.74164283627095,
-          "Longitude": 144.96353259867462
-        },
-        {
-          "Latitude": -37.74160658356121,
-          "Longitude": 144.96346302665975
-        },
-        {
-          "Latitude": -37.741542664436786,
-          "Longitude": 144.96344281794674
-        },
-        {
-          "Latitude": -37.7411180083694,
-          "Longitude": 144.9635111640476
-        },
-        {
-          "Latitude": -37.74023123333042,
-          "Longitude": 144.96369721587158
-        },
-        {
-          "Latitude": -37.740184933691296,
-          "Longitude": 144.96372564791193
-        },
-        {
-          "Latitude": -37.74015554571741,
-          "Longitude": 144.96380303730817
-        },
-        {
-          "Latitude": -37.740196011426924,
-          "Longitude": 144.96419114824843
-        },
-        {
-          "Latitude": -37.740793352105825,
-          "Longitude": 144.96610710267052
-        },
-        {
-          "Latitude": -37.741004115929734,
-          "Longitude": 144.96652395653584
-        },
-        {
-          "Latitude": -37.74104266925297,
-          "Longitude": 144.9665660953993
-        },
-        {
-          "Latitude": -37.74109310428043,
-          "Longitude": 144.9665753078926
-        },
-        {
-          "Latitude": -37.74127288573411,
-          "Longitude": 144.96653582257335
-        },
-        {
-          "Latitude": -37.741930882093015,
-          "Longitude": 144.9658723784946
-        },
-        {
-          "Latitude": -37.74195879584857,
-          "Longitude": 144.96581136219862
-        },
-        {
-          "Latitude": -37.74196753971688,
-          "Longitude": 144.9656405611658
-        },
-        {
-          "Latitude": -37.74194020175839,
-          "Longitude": 144.96528977339054
+        "Location": {
+          "Latitude": -37.74106154271715,
+          "Longitude": 144.96500906291968
         }
-      ]
-    ],
-    "LastUpdatedTime": "2026-12-19T06:28:32.465Z",
-    "FeedReceivedTime": "2026-12-19T05:28:26.221Z",
-    "History": null
+      }
+    ]
   },
   {
     "PlannedStartTime": "2026-12-19T08:00:00",
@@ -2138,8 +2150,8 @@
     "ImpactedSuburbs": [],
     "ImpactedAreaGeoJson": null,
     "ImpactedArea": null,
-    "LastUpdatedTime": "2026-12-19T06:28:32.465Z",
-    "FeedReceivedTime": "2026-12-19T06:26:54.380Z",
+    "LastUpdatedTime": "2026-12-19T13:23:56.349Z",
+    "FeedReceivedTime": "2026-12-19T13:08:43.249Z",
     "History": [
       {
         "ImpactedSuburbs": [
