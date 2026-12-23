@@ -1,37 +1,42 @@
 {
-  "extracted": "Tue 22 Dec 2026, 09:32 PM Melbourne time",
+  "extracted": "Wed 23 Dec 2026, 12:30 PM Melbourne time",
   "sources": {
     "jemena-map-feed": {
       "ok": true,
-      "count": 7,
+      "count": 0,
       "detail": ""
     },
     "jemena-planned-table": {
       "ok": true,
-      "count": 11,
+      "count": 17,
       "detail": ""
     },
     "ausnet": {
       "ok": true,
-      "count": 141,
+      "count": 139,
       "detail": ""
     },
     "citipower-powercor-united-energy": {
       "ok": true,
-      "count": 0,
+      "count": 11,
       "detail": "live outages only, none in advance"
+    },
+    "vicmap": {
+      "ok": true,
+      "count": 0,
+      "detail": "0 queries, 0 failed"
     }
   },
   "verify": {
-    "confirmed": 26,
+    "confirmed": 27,
     "kept": 22,
     "demoted": 8,
-    "rejected": 15,
+    "rejected": 14,
     "lookups": 30,
     "lookup_errors": 0
   },
   "pins": {
-    "watched": 3504,
+    "watched": 3505,
     "onMap": 3444,
     "address": 3196,
     "street": 174,
@@ -39,12 +44,12 @@
   },
   "leads": {
     "created": 0,
-    "updated": 2,
+    "updated": 0,
     "cancelled": 0,
     "retracted": 0,
     "skipped": 0,
     "errors": 0,
-    "held_new": 38,
+    "held_new": 55,
     "held_closures": 0,
     "holding": true,
     "configured": true,
